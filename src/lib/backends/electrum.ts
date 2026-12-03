@@ -2,6 +2,7 @@ import { hex } from '@scure/base';
 import { RawTx } from '@scure/btc-signer';
 import { sha256 } from '@noble/hashes/sha2.js';
 import type { DerivedAddress } from '../derive';
+import { HAS_ELECTRUM_BRIDGE, isDirectElectrum } from '../networks';
 import { Limiter } from './limiter';
 import { BackendError, EMPTY_STATS, type AddressStats, type Backend, type HistoryItem } from './types';
 
@@ -21,7 +22,12 @@ export interface ElectrumTarget {
 
 /** Builds the WebSocket URL: direct for ws(s):// servers, otherwise through the local TCP bridge. */
 export function electrumSocketUrl(t: ElectrumTarget): string {
-  if (/^wss?:\/\//i.test(t.server)) return t.server;
+  if (isDirectElectrum(t.server)) return t.server.trim();
+  if (!HAS_ELECTRUM_BRIDGE) {
+    throw new BackendError(
+      'This hosted version can only reach Electrum servers with a wss:// address. Use one of those, switch to mempool / Esplora, or run Keyhole locally to use host:port servers.',
+    );
+  }
   const m = t.server.trim().match(/^\[?([^\]]+?)\]?:(\d+)$/);
   if (!m) throw new BackendError('Electrum server must look like host:port (e.g. electrum.blockstream.info:50002)');
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -113,7 +119,7 @@ export class ElectrumBackend implements Backend {
 
   async init(signal: AbortSignal): Promise<number> {
     await this.connect(signal);
-    await this.call('server.version', ['address-reuse-scanner', '1.4']);
+    await this.call('server.version', ['keyhole', '1.4']);
     const tip = await this.call<{ height: number }>('blockchain.headers.subscribe', []);
     this.ping = setInterval(() => this.call('server.ping', []).catch(() => {}), 50_000);
     return tip.height;

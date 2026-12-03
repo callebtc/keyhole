@@ -2,6 +2,16 @@ export interface BTC_NETWORK { bech32: string; pubKeyHash: number; scriptHash: n
 
 export type NetworkId = 'mainnet' | 'testnet' | 'testnet4' | 'signet' | 'mutinynet' | 'regtest';
 
+/**
+ * Browsers can't open TCP sockets, so plain host:port Electrum servers are reached
+ * through a WebSocket bridge that only exists when Keyhole runs on its own server
+ * (npm run dev / preview). Static builds (GitHub Pages) set VITE_ELECTRUM_BRIDGE=off
+ * and can only use servers that speak Electrum over WebSocket directly.
+ */
+export const HAS_ELECTRUM_BRIDGE = import.meta.env.VITE_ELECTRUM_BRIDGE !== 'off';
+
+export const isDirectElectrum = (server: string) => /^wss?:\/\//i.test(server.trim());
+
 export interface ElectrumPreset {
   /** host:port, or a full ws:// / wss:// URL for servers that speak Electrum over WebSocket */
   server: string;
@@ -142,4 +152,9 @@ export const NETWORK_ORDER: NetworkId[] = ['mainnet', 'testnet4', 'testnet', 'si
 
 export function networkForGenesis(hash: string): NetworkDef | undefined {
   return NETWORK_ORDER.map((n) => NETWORKS[n]).find((n) => n.genesis === hash);
+}
+
+/** Electrum servers this build can actually reach. */
+export function electrumPresetsFor(net: NetworkDef): ElectrumPreset[] {
+  return HAS_ELECTRUM_BRIDGE ? net.electrumPresets : net.electrumPresets.filter((p) => isDirectElectrum(p.server));
 }

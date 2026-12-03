@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Select } from '@base-ui/react/select';
-import { NETWORKS, NETWORK_ORDER, type NetworkId } from '../lib/networks';
+import { electrumPresetsFor, HAS_ELECTRUM_BRIDGE, NETWORKS, NETWORK_ORDER, type NetworkId } from '../lib/networks';
 import { SCRIPT_ORDER, SCRIPT_TYPES } from '../lib/scriptTypes';
 import { clampGap, MAX_GAP, useSettings } from '../state/settings';
 import { useScan } from '../state/scan';
@@ -166,7 +166,9 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 hint={
                   st.backend === 'esplora'
                     ? 'A mempool.space or Esplora REST API ending in /api. Your own instance must allow browser requests (CORS).'
-                    : 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
+                    : HAS_ELECTRUM_BRIDGE
+                      ? 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
+                      : 'Browsers can’t open TCP sockets, so this hosted version only reaches servers with a wss:// address. Run Keyhole locally to use any host:port server.'
                 }
                 control={
                   <Segmented
@@ -212,7 +214,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                         value={electrum.server}
                         spellCheck={false}
                         autoComplete="off"
-                        placeholder="host:port or wss://host:port"
+                        placeholder={HAS_ELECTRUM_BRIDGE ? 'host:port or wss://host:port' : 'wss://host:port'}
                         onChange={(e) => setElectrum({ server: e.target.value })}
                         aria-label="Electrum server"
                       />
@@ -226,7 +228,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                       </Check>
                     </div>
                     <PresetGrid>
-                      {net.electrumPresets.map((p) => (
+                      {electrumPresetsFor(net).map((p) => (
                         <Preset
                           key={p.server}
                           on={electrum.server === p.server}

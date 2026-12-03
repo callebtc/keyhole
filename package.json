@@ -1,5 +1,5 @@
 {
-  "name": "address-reuse-scanner",
+  "name": "keyhole",
   "private": true,
   "version": "0.1.0",
   "type": "module",

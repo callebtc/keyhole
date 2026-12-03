@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { NETWORKS, type NetworkId } from '../lib/networks';
+import { electrumPresetsFor, NETWORKS, type NetworkId } from '../lib/networks';
 import type { ScriptType } from '../lib/scriptTypes';
 
 export type BackendKind = 'esplora' | 'electrum';
@@ -32,7 +32,10 @@ export const DEFAULT_SETTINGS: Settings = {
   backend: 'esplora',
   esploraUrl: Object.fromEntries(ids.map((n) => [n, NETWORKS[n].esplora])) as Record<NetworkId, string>,
   electrum: Object.fromEntries(
-    ids.map((n) => [n, { server: NETWORKS[n].electrumPresets[0].server, tls: NETWORKS[n].electrumPresets[0].tls }]),
+    ids.map((n) => {
+      const p = electrumPresetsFor(NETWORKS[n])[0];
+      return [n, { server: p?.server ?? '', tls: p?.tls ?? true }];
+    }),
   ) as Record<NetworkId, ElectrumSetting>,
   gap: 10,
   concurrency: 2,
