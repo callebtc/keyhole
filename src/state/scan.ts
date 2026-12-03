@@ -1,0 +1,284 @@
+import { create } from 'zustand';
+import { toast } from 'sonner';
+import { Deriver } from '../lib/derive';
+import { NETWORKS, networkForGenesis, type NetworkId } from '../lib/networks';
+import { parseXpub, type ParsedXpub } from '../lib/xpub';
+import type { Backend } from '../lib/backends/types';
+import { EsploraBackend } from '../lib/backends/esplora';
+import { ElectrumBackend } from '../lib/backends/electrum';
+import { isAbort } from '../lib/backends/limiter';
+import {
+  branchId,
+  newBranch,
+  parseTemplate,
+  scanBranches,
+  type BranchSpec,
+  type BranchState,
+  type FoundAddress,
+} from '../lib/scanner';
+import type { ScriptType } from '../lib/scriptTypes';
+import { clampGap, useSettings, type Settings } from './settings';
+
+export type Phase = 'idle' | 'connecting' | 'scanning' | 'done' | 'stopped' | 'error';
+
+export interface ScanState {
+  phase: Phase;
+  error: string | null;
+  xpub: ParsedXpub | null;
+  network: NetworkId;
+  backendLabel: string;
+  backendKind: Settings['backend'];
+  tip: number | null;
+  gap: number;
+  branches: Record<string, BranchState>;
+  branchOrder: string[];
+  found: FoundAddress[];
+  queries: number;
+  /** accumulated scan time across continue runs */
+  elapsedMs: number;
+  runStartedAt: number | null;
+  finishedAt: number | null;
+  throttledAt: number | null;
+  reportOpen: boolean;
+  runs: number;
+}
+
+const initial: ScanState = {
+  phase: 'idle',
+  error: null,
+  xpub: null,
+  network: 'mainnet',
+  backendLabel: '',
+  backendKind: 'esplora',
+  tip: null,
+  gap: 10,
+  branches: {},
+  branchOrder: [],
+  found: [],
+  queries: 0,
+  elapsedMs: 0,
+  runStartedAt: null,
+  finishedAt: null,
+  throttledAt: null,
+  reportOpen: false,
+  runs: 0,
+};
+
+export const useScan = create<ScanState>()(() => initial);
+
+// ---- controller (module scope, not React state) ----
+
+let abort: AbortController | null = null;
+let backend: Backend | null = null;
+let deriver: Deriver | null = null;
+
+function makeBackend(s: Settings, network: NetworkId): Backend {
+  if (s.backend === 'electrum') return new ElectrumBackend(s.electrum[network], s.concurrency);
+  return new EsploraBackend(s.esploraUrl[network], s.concurrency, () =>
+    useScan.setState({ throttledAt: Date.now() }),
+  );
+}
+
+function specsFor(types: ScriptType[], templates: string[]): BranchSpec[] {
+  const out: BranchSpec[] = [];
+  for (const t of templates) {
+    const prefix = parseTemplate(t);
+    for (const scriptType of types) out.push({ scriptType, prefix });
+  }
+  return out;
+}
+
+/** Batches the flood of scanner callbacks into ~10 store updates per second. */
+function makeFlusher() {
+  let foundBuf: FoundAddress[] = [];
+  let dirty = new Set<BranchState>();
+  let q = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    timer = null;
+    const s = useScan.getState();
+    const branches = { ...s.branches };
+    for (const b of dirty) branches[b.id] = { ...b };
+    useScan.setState({
+      branches,
+      found: foundBuf.length ? [...s.found, ...foundBuf] : s.found,
+      queries: s.queries + q,
+    });
+    foundBuf = [];
+    dirty = new Set();
+    q = 0;
+  };
+  const schedule = () => {
+    if (!timer) timer = setTimeout(flush, 100);
+  };
+  return {
+    hooks: {
+      onAddress: (a: FoundAddress) => {
+        foundBuf.push(a);
+        schedule();
+      },
+      onBranch: (b: BranchState) => {
+        dirty.add(b);
+        schedule();
+      },
+      onQuery: () => {
+        q++;
+        schedule();
+      },
+    },
+    flushNow: () => {
+      if (timer) clearTimeout(timer);
+      flush();
+    },
+  };
+}
+
+async function run(branchIds: string[]) {
+  const st = useScan.getState();
+  const settings = useSettings.getState();
+  abort = new AbortController();
+  const signal = abort.signal;
+  useScan.setState({ phase: 'connecting', error: null, runStartedAt: Date.now(), finishedAt: null, throttledAt: null });
+
+  try {
+    backend?.close();
+    backend = makeBackend(settings, st.network);
+    useScan.setState({ backendLabel: backend.label, backendKind: backend.kind });
+    const tip = await backend.init(signal);
+    const genesis = await backend.genesis(signal);
+    const expected = NETWORKS[st.network];
+    if (genesis && genesis !== expected.genesis) {
+      const other = networkForGenesis(genesis);
+      throw new Error(
+        `${backend.label} is a ${other ? other.label : 'different-network'} server, but the scan is set to ${expected.label}. Pick a ${expected.label} server in settings.`,
+      );
+    }
+    useScan.setState({ tip, phase: 'scanning', runs: useScan.getState().runs + 1 });
+
+    // live branch objects: the scanner mutates these; the flusher copies them into the store
+    const live = branchIds.map((id) => ({ ...useScan.getState().branches[id] }));
+    const { hooks, flushNow } = makeFlusher();
+    await scanBranches(live, deriver!, backend, useScan.getState().gap, hooks, signal);
+    flushNow();
+
+    const after = useScan.getState();
+    const now = Date.now();
+    const elapsedMs = after.elapsedMs + (now - (after.runStartedAt ?? now));
+    if (signal.aborted) {
+      useScan.setState({ phase: 'stopped', elapsedMs, runStartedAt: null, finishedAt: now });
+      return;
+    }
+    const failed = Object.values(after.branches).filter((b) => b.status === 'error');
+    useScan.setState({
+      phase: 'done',
+      elapsedMs,
+      runStartedAt: null,
+      finishedAt: now,
+      reportOpen: true,
+      error: failed.length
+        ? `${failed.length} path${failed.length > 1 ? 's' : ''} failed: ${failed[0].error}. Continue the scan to retry.`
+        : null,
+    });
+  } catch (e) {
+    const now = Date.now();
+    const s = useScan.getState();
+    const elapsedMs = s.elapsedMs + (now - (s.runStartedAt ?? now));
+    if (isAbort(e) || signal.aborted) {
+      useScan.setState({ phase: 'stopped', elapsedMs, runStartedAt: null });
+      return;
+    }
+    const msg = e instanceof Error ? e.message : String(e);
+    useScan.setState({ phase: 'error', error: msg, elapsedMs, runStartedAt: null });
+    toast.error('Scan failed', { description: msg });
+  }
+}
+
+export function validateXpub(input: string): { xpub: ParsedXpub | null; error: string | null } {
+  try {
+    return { xpub: parseXpub(input), error: null };
+  } catch (e) {
+    return { xpub: null, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export function startScan(input: string) {
+  const settings = useSettings.getState();
+  const xpub = parseXpub(input);
+  const net = NETWORKS[settings.network];
+  if ((xpub.family === 'test') !== net.isTest) {
+    throw new Error(
+      xpub.family === 'test'
+        ? `This is a test-network key (${xpub.prefix}). Switch the network to a testnet in settings.`
+        : `This is a mainnet key (${xpub.prefix}). Switch the network to Mainnet in settings.`,
+    );
+  }
+  abort?.abort();
+  deriver = new Deriver(xpub.hdkey, net.btc);
+
+  // Put the script type the key's prefix points at first so its results show up first.
+  const types = [...settings.scriptTypes].sort((a, b) => Number(b === xpub.hint) - Number(a === xpub.hint));
+  const branches: Record<string, BranchState> = {};
+  const order: string[] = [];
+  for (const spec of specsFor(types, settings.paths)) {
+    const b = newBranch(spec);
+    if (!branches[b.id]) order.push(b.id);
+    branches[b.id] = b;
+  }
+  useScan.setState({
+    ...initial,
+    xpub,
+    network: settings.network,
+    gap: clampGap(settings.gap),
+    branches,
+    branchOrder: order,
+  });
+  void run(order);
+}
+
+export function stopScan() {
+  abort?.abort(new DOMException('Stopped', 'AbortError'));
+}
+
+export interface ContinueOptions {
+  gap: number;
+  templates: string[];
+  scriptTypes: ScriptType[];
+}
+
+/** Raises the gap and/or adds derivation paths, then resumes every branch that isn't finished. */
+export function continueScan(opts: ContinueOptions) {
+  const s = useScan.getState();
+  if (!s.xpub || !deriver) return;
+  const gap = clampGap(opts.gap);
+  const branches = { ...s.branches };
+  const order = [...s.branchOrder];
+  for (const spec of specsFor(opts.scriptTypes, opts.templates)) {
+    const id = branchId(spec);
+    if (!branches[id]) {
+      branches[id] = newBranch(spec);
+      order.push(id);
+    }
+  }
+  const toRun = order.filter((id) => {
+    const b = branches[id];
+    return b.status !== 'done' || b.unusedRun < gap;
+  });
+  if (toRun.length === 0) {
+    toast('Nothing new to scan', { description: 'Every path has already reached this gap limit.' });
+    return;
+  }
+  useScan.setState({ branches, branchOrder: order, gap, reportOpen: false });
+  void run(toRun);
+}
+
+export function resetScan() {
+  abort?.abort();
+  backend?.close();
+  backend = null;
+  deriver = null;
+  useScan.setState(initial);
+}
+
+export function getBackend(): Backend | null {
+  return backend;
+}
