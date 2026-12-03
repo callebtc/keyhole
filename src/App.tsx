@@ -101,7 +101,7 @@ export function App() {
         )}
 
         <div className={started ? 'section' : undefined}>
-          <XpubForm />
+          <XpubForm onOpenSettings={() => setSettingsOpen(true)} />
         </div>
 
         {started && (

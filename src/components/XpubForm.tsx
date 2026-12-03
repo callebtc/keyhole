@@ -7,6 +7,7 @@ import { startScan, useScan, validateXpub } from '../state/scan';
 import { useSettings } from '../state/settings';
 import { NetworkSelect } from './SettingsDialog';
 import { Icon } from './ui';
+import { PrivacyDialog } from './PrivacyDialog';
 
 /** BIP84 account keys of the public "abandon … about" test mnemonic — heavily reused by people testing wallets. */
 const EXAMPLES = {
@@ -14,8 +15,9 @@ const EXAMPLES = {
   test: 'vpub5Y6cjg78GGuNLsaPhmYsiw4gYX3HoQiRBiSwDaBXKUafCt9bNwWQiitDk5VZ5BVxYnQdwoTyXSs2JHRPAgjAvtbBrf8ZhDYe2jWAqvZVnsc',
 };
 
-export function XpubForm() {
+export function XpubForm({ onOpenSettings }: { onOpenSettings: () => void }) {
   const [input, setInput] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const network = useSettings((s) => s.network);
   const setSettings = useSettings((s) => s.set);
   const phase = useScan((s) => s.phase);
@@ -26,13 +28,19 @@ export function XpubForm() {
   const x = parsed?.xpub ?? null;
   const mismatch = x ? (x.family === 'test') !== net.isTest : false;
 
-  const submit = () => {
-    if (!x || mismatch || busy) return;
+  const scan = () => {
     try {
       startScan(input);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const submit = () => {
+    if (!x || mismatch || busy) return;
+    // Real addresses get looked up on a third-party server: make the user acknowledge that first.
+    if (network === 'mainnet') setConfirmOpen(true);
+    else scan();
   };
 
   return (
@@ -123,9 +131,23 @@ export function XpubForm() {
         <Icon.shield />
         <span>
           Keys are derived in your browser and never sent anywhere. Each derived address is looked up on the server you
-          choose, which can link them together — use your own mempool or Electrum server for full privacy.
+          choose, which can link them together and to your IP address. Use a VPN or Tor, or your own mempool or
+          Electrum server, for full privacy.
         </span>
       </div>
+
+      <PrivacyDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          scan();
+        }}
+        onOpenSettings={() => {
+          setConfirmOpen(false);
+          onOpenSettings();
+        }}
+      />
     </div>
   );
 }

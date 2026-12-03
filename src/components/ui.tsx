@@ -189,15 +189,17 @@ export function Check({
   children,
   disabled,
   title,
+  className = '',
 }: {
   on: boolean;
   onChange: (v: boolean) => void;
   children: ReactNode;
   disabled?: boolean;
   title?: string;
+  className?: string;
 }) {
   return (
-    <label className="check" data-on={on} data-disabled={!!disabled} title={title}>
+    <label className={`check ${className}`} data-on={on} data-disabled={!!disabled} title={title}>
       <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="box">{on && <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M4 12.5l5 5L20 6.5" /></svg>}</span>
       {children}
