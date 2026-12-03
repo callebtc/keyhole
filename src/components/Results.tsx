@@ -3,13 +3,13 @@ import { Tabs } from '@base-ui/react/tabs';
 import { Virtuoso } from 'react-virtuoso';
 import type { Risk } from '../lib/analysis';
 import type { HistoryItem } from '../lib/backends/types';
-import { formatBtc, middle, pluralize } from '../lib/format';
+import { formatBtc, pluralize } from '../lib/format';
 import { NETWORKS } from '../lib/networks';
 import type { Row } from '../lib/report';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
 import { getBackend, useScan } from '../state/scan';
 import { useSettings } from '../state/settings';
-import { CopyButton, Icon, RiskBadge } from './ui';
+import { CopyButton, Icon, MiddleTruncate, RiskBadge } from './ui';
 
 type Filter = 'all' | 'danger' | 'reused' | 'clean';
 
@@ -146,9 +146,7 @@ const AddressRow = memo(function AddressRow({ row: r, open, onToggle }: { row: R
           <small className="mono">{r.path}</small>
         </span>
         <span className="row-addr">
-          <span className="mono" title={r.address}>
-            {r.address.length > 42 ? middle(r.address, 20, 12) : r.address}
-          </span>
+          <MiddleTruncate className="mono" text={r.address} />
           <small>{r.analysis.headline}</small>
         </span>
         <span className="r num">{r.stats.txCount.toLocaleString('en-US')}</span>

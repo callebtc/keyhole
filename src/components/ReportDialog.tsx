@@ -4,7 +4,7 @@ import { NETWORKS } from '../lib/networks';
 import { download, toCSV, toJSON, toMarkdown, verdict, type ReportInput } from '../lib/report';
 import { templateOf } from '../lib/scanner';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
-import { CopyButton, Icon, RiskBadge } from './ui';
+import { CopyButton, Icon, MiddleTruncate, RiskBadge } from './ui';
 
 export function ReportDialog({
   open,
@@ -57,26 +57,31 @@ export function ReportDialog({
 
             <div className="report-grid">
               <div>
+                <div className="l">With activity</div>
                 <div className="v">{s.used}</div>
-                <div className="l">with activity</div>
+                <div className="s">of {s.scanned.toLocaleString('en-US')} checked</div>
               </div>
               <div>
+                <div className="l">Reused</div>
                 <div className="v" style={{ color: s.reused ? 'var(--reuse)' : undefined }}>
                   {s.reused}
                 </div>
-                <div className="l">reused</div>
+                <div className="s">received more than once</div>
               </div>
               <div>
+                <div className="l">In danger</div>
                 <div className="v" style={{ color: s.danger ? 'var(--danger)' : undefined }}>
                   {s.danger}
                 </div>
-                <div className="l">funded with exposed key</div>
+                <div className="s">funded with an exposed key</div>
               </div>
               <div>
-                <div className="v mono" style={{ fontSize: 15, color: s.dangerBalance ? 'var(--danger)' : undefined }}>
-                  {formatBtc(s.dangerBalance, unit)}
+                <div className="l">At risk</div>
+                <div className="v" style={{ color: s.dangerBalance ? 'var(--danger)' : undefined }}>
+                  {formatBtc(s.dangerBalance, unit).replace(/ (BTC|sat)$/, '')}
+                  <small>{unit === 'btc' ? 'BTC' : 'sat'}</small>
                 </div>
-                <div className="l">at risk · of {formatBtc(s.totalBalance, unit)} found</div>
+                <div className="s">of {formatBtc(s.totalBalance, unit)} found</div>
               </div>
             </div>
 
@@ -104,8 +109,8 @@ export function ReportDialog({
                         <td>
                           {SCRIPT_TYPES[r.scriptType].short} <span className="mono faint">{r.path}</span>
                         </td>
-                        <td className="mono" style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.address}>
-                          {r.address}
+                        <td className="td-addr">
+                          <MiddleTruncate className="mono" text={r.address} />
                         </td>
                         <td className="r">{r.stats.fundedTxoCount}×</td>
                         <td className="r mono">{formatBtc(r.stats.balance, unit)}</td>

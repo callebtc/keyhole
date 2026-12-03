@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Select } from '@base-ui/react/select';
 import { NETWORKS, NETWORK_ORDER, type NetworkId } from '../lib/networks';
@@ -13,12 +13,12 @@ export function NetworkSelect({ value, onChange }: { value: NetworkId; onChange:
     <Select.Root items={items} value={value} onValueChange={(v) => v && onChange(v as NetworkId)}>
       <Select.Trigger className="select-trigger" aria-label="Network">
         <Select.Value />
-        <Select.Icon>
+        <Select.Icon className="select-icon">
           <Icon.down />
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Positioner sideOffset={6} alignItemWithTrigger={false} style={{ zIndex: 60 }}>
+        <Select.Positioner className="layer-popover" sideOffset={6} alignItemWithTrigger={false}>
           <Select.Popup className="select-popup">
             <Select.List>
               {NETWORK_ORDER.map((n) => (
@@ -35,11 +35,106 @@ export function NetworkSelect({ value, onChange }: { value: NetworkId; onChange:
   );
 }
 
+/**
+ * One settings row: label + hint on the left, the control on the right, optional
+ * full-width content below. `inline` keeps small controls (switch, number) on the
+ * right even on narrow screens; wide controls stack under the label instead.
+ */
+function Field({
+  label,
+  hint,
+  control,
+  inline,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  control?: ReactNode;
+  inline?: boolean;
+  htmlFor?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="field" data-inline={inline || undefined}>
+      <div className="field-row">
+        <div className="field-text">
+          {htmlFor ? (
+            <label className="field-title" htmlFor={htmlFor}>
+              {label}
+            </label>
+          ) : (
+            <span className="field-title">{label}</span>
+          )}
+          {hint && <p className="field-hint">{hint}</p>}
+        </div>
+        {control && <div className="field-control">{control}</div>}
+      </div>
+      {children && <div className="field-extra">{children}</div>}
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="settings-group">
+      <h3 className="settings-group-title">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          data-on={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PresetGrid({ children }: { children: ReactNode }) {
+  return <div className="preset-grid">{children}</div>;
+}
+
+function Preset({ on, title, sub, onClick }: { on: boolean; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" className="preset-card" data-on={on} aria-pressed={on} onClick={onClick} title={sub}>
+      <span className="preset-title">{title}</span>
+      <span className="preset-sub mono">{sub}</span>
+    </button>
+  );
+}
+
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const st = useSettings();
   const scanning = useScan((s) => s.phase === 'scanning' || s.phase === 'connecting');
   const net = NETWORKS[st.network];
   const [gapDraft, setGapDraft] = useState<string | null>(null);
+  const ids = { url: useId(), server: useId(), gap: useId(), conc: useId() };
+  const electrum = st.electrum[st.network];
+  const setElectrum = (patch: Partial<typeof electrum>) =>
+    st.set({ electrum: { ...st.electrum, [st.network]: { ...electrum, ...patch } } });
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -58,201 +153,192 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             </Dialog.Close>
           </div>
 
-          <div className="dialog-body">
-            <div className="setting-row">
-              <div>
-                <span className="field-label">Network</span>
-                <div className="field-hint" style={{ marginTop: 2 }}>
-                  Test networks use tpub / vpub keys and tb1 addresses.
-                </div>
-              </div>
-              <NetworkSelect value={st.network} onChange={(network) => st.set({ network })} />
-            </div>
+          <div className="dialog-body settings">
+            <Group title="Connection">
+              <Field
+                label="Network"
+                hint="Test networks use tpub / vpub keys and tb1 addresses."
+                control={<NetworkSelect value={st.network} onChange={(network) => st.set({ network })} />}
+              />
 
-            <div className="setting">
-              <div className="setting-row">
-                <span className="field-label">Data source</span>
-                <div className="segmented" role="radiogroup" aria-label="Backend">
-                  {(['esplora', 'electrum'] as const).map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      role="radio"
-                      aria-checked={st.backend === b}
-                      data-on={st.backend === b}
-                      onClick={() => st.set({ backend: b })}
-                    >
-                      {b === 'esplora' ? 'mempool / Esplora' : 'Electrum'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {st.backend === 'esplora' ? (
-                <>
-                  <input
-                    className="text-input mono"
-                    value={st.esploraUrl[st.network]}
-                    spellCheck={false}
-                    onChange={(e) => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: e.target.value } })}
-                    aria-label="Esplora API URL"
+              <Field
+                label="Data source"
+                hint={
+                  st.backend === 'esplora'
+                    ? 'A mempool.space or Esplora REST API ending in /api. Your own instance must allow browser requests (CORS).'
+                    : 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
+                }
+                control={
+                  <Segmented
+                    label="Data source"
+                    value={st.backend}
+                    onChange={(backend) => st.set({ backend })}
+                    options={[
+                      { value: 'esplora', label: 'mempool / Esplora' },
+                      { value: 'electrum', label: 'Electrum' },
+                    ]}
                   />
-                  <div className="presets">
-                    {net.esploraPresets.map((p) => (
-                      <button
-                        key={p.url}
-                        type="button"
-                        className="preset"
-                        data-on={st.esploraUrl[st.network] === p.url}
-                        onClick={() => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: p.url } })}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="field-hint">
-                    Any mempool.space or Esplora REST API base URL ending in <span className="mono">/api</span>. Your
-                    own instance must allow browser requests (CORS).
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="inline-input">
+                }
+              >
+                {st.backend === 'esplora' ? (
+                  <>
                     <input
+                      id={ids.url}
                       className="text-input mono"
-                      value={st.electrum[st.network].server}
+                      value={st.esploraUrl[st.network]}
                       spellCheck={false}
-                      placeholder="host:port or wss://host:port"
-                      onChange={(e) =>
+                      autoComplete="off"
+                      onChange={(e) => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: e.target.value } })}
+                      aria-label="Esplora API URL"
+                    />
+                    <PresetGrid>
+                      {net.esploraPresets.map((p) => (
+                        <Preset
+                          key={p.url}
+                          on={st.esploraUrl[st.network] === p.url}
+                          title={p.label}
+                          sub={p.url.replace(/^https?:\/\//, '')}
+                          onClick={() => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: p.url } })}
+                        />
+                      ))}
+                    </PresetGrid>
+                  </>
+                ) : (
+                  <>
+                    <div className="input-group">
+                      <input
+                        id={ids.server}
+                        className="text-input mono"
+                        value={electrum.server}
+                        spellCheck={false}
+                        autoComplete="off"
+                        placeholder="host:port or wss://host:port"
+                        onChange={(e) => setElectrum({ server: e.target.value })}
+                        aria-label="Electrum server"
+                      />
+                      <Check
+                        on={electrum.tls}
+                        disabled={/^wss?:\/\//i.test(electrum.server)}
+                        title="Use the server's SSL/TLS port (usually 50002)"
+                        onChange={(tls) => setElectrum({ tls })}
+                      >
+                        TLS
+                      </Check>
+                    </div>
+                    <PresetGrid>
+                      {net.electrumPresets.map((p) => (
+                        <Preset
+                          key={p.server}
+                          on={electrum.server === p.server}
+                          title={p.note ?? p.server}
+                          sub={p.server}
+                          onClick={() => setElectrum({ server: p.server, tls: p.tls })}
+                        />
+                      ))}
+                    </PresetGrid>
+                  </>
+                )}
+              </Field>
+            </Group>
+
+            <Group title="Scan">
+              <Field
+                inline
+                label="Gap limit"
+                htmlFor={ids.gap}
+                hint={`Stop a path after this many unused addresses in a row (1–${MAX_GAP}).`}
+                control={
+                  <input
+                    id={ids.gap}
+                    className="number-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_GAP}
+                    value={gapDraft ?? st.gap}
+                    onChange={(e) => setGapDraft(e.target.value)}
+                    onBlur={() => {
+                      if (gapDraft != null) st.set({ gap: clampGap(Number(gapDraft)) });
+                      setGapDraft(null);
+                    }}
+                  />
+                }
+              />
+
+              <Field
+                inline
+                label="Parallel requests"
+                htmlFor={ids.conc}
+                hint="Public servers rate-limit hard. Keep 2–3 for mempool.space; your own node can take 16+."
+                control={
+                  <input
+                    id={ids.conc}
+                    className="number-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={32}
+                    value={st.concurrency}
+                    onChange={(e) => st.set({ concurrency: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })}
+                  />
+                }
+              />
+
+              <Field
+                label="Script types to derive"
+                hint="Every type is derived from the same keys, so coins sent to any format are found. Uncompressed variants only matter for very old wallets."
+              >
+                <div className="check-grid">
+                  {SCRIPT_ORDER.map((t) => (
+                    <Check
+                      key={t}
+                      on={st.scriptTypes.includes(t)}
+                      title={SCRIPT_TYPES[t].description}
+                      onChange={(on) =>
                         st.set({
-                          electrum: { ...st.electrum, [st.network]: { ...st.electrum[st.network], server: e.target.value } },
+                          scriptTypes: on
+                            ? SCRIPT_ORDER.filter((x) => x === t || st.scriptTypes.includes(x))
+                            : st.scriptTypes.filter((x) => x !== t),
                         })
                       }
-                      aria-label="Electrum server"
-                    />
-                    <Check
-                      on={st.electrum[st.network].tls}
-                      title="Use the server's SSL/TLS port (usually 50002)"
-                      onChange={(tls) =>
-                        st.set({ electrum: { ...st.electrum, [st.network]: { ...st.electrum[st.network], tls } } })
-                      }
                     >
-                      TLS
+                      {SCRIPT_TYPES[t].short}
+                      <span className="faint check-aside">{SCRIPT_TYPES[t].bip}</span>
                     </Check>
-                  </div>
-                  <div className="presets">
-                    {net.electrumPresets.map((p) => (
-                      <button
-                        key={p.server}
-                        type="button"
-                        className="preset"
-                        data-on={st.electrum[st.network].server === p.server}
-                        onClick={() => st.set({ electrum: { ...st.electrum, [st.network]: { server: p.server, tls: p.tls } } })}
-                        title={p.note}
-                      >
-                        {p.server} {p.note && <small>{p.note}</small>}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="field-hint">
-                    Browsers can't open TCP sockets, so <span className="mono">host:port</span> servers are reached
-                    through the small bridge built into this app's server. Fulcrum servers with WebSocket enabled can be
-                    used directly with a <span className="mono">wss://</span> URL.
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="setting-row">
-              <div>
-                <span className="field-label">Gap limit</span>
-                <div className="field-hint" style={{ marginTop: 2 }}>
-                  Stop a path after this many unused addresses in a row (1–{MAX_GAP}).
+                  ))}
                 </div>
-              </div>
-              <input
-                className="number-input"
-                style={{ width: 96 }}
-                type="number"
-                min={1}
-                max={MAX_GAP}
-                value={gapDraft ?? st.gap}
-                onChange={(e) => setGapDraft(e.target.value)}
-                onBlur={() => {
-                  if (gapDraft != null) st.set({ gap: clampGap(Number(gapDraft)) });
-                  setGapDraft(null);
-                }}
+              </Field>
+            </Group>
+
+            <Group title="Results">
+              <Field
+                inline
+                label="Count Taproot keys as exposed"
+                hint="A Taproot address contains its (tweaked) public key, like P2PK. Turn off if you don’t consider that a risk."
+                control={
+                  <Toggle
+                    label="Count Taproot keys as exposed"
+                    checked={st.taprootExposed}
+                    onChange={(taprootExposed) => st.set({ taprootExposed })}
+                  />
+                }
               />
-            </div>
-
-            <div className="setting-row">
-              <div>
-                <span className="field-label">Parallel requests</span>
-                <div className="field-hint" style={{ marginTop: 2 }}>
-                  Public servers rate-limit hard — keep 2–3 for mempool.space. Your own node can take 16+.
-                </div>
-              </div>
-              <input
-                className="number-input"
-                style={{ width: 96 }}
-                type="number"
-                min={1}
-                max={32}
-                value={st.concurrency}
-                onChange={(e) => st.set({ concurrency: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })}
+              <Field
+                inline
+                label="Amounts in"
+                control={
+                  <Segmented
+                    label="Amounts in"
+                    value={st.unit}
+                    onChange={(unit) => st.set({ unit })}
+                    options={[
+                      { value: 'btc', label: 'BTC' },
+                      { value: 'sats', label: 'sats' },
+                    ]}
+                  />
+                }
               />
-            </div>
-
-            <div className="setting">
-              <span className="field-label" style={{ margin: 0 }}>
-                Script types to derive
-              </span>
-              <div className="checks">
-                {SCRIPT_ORDER.map((t) => (
-                  <Check
-                    key={t}
-                    on={st.scriptTypes.includes(t)}
-                    title={SCRIPT_TYPES[t].description}
-                    onChange={(on) =>
-                      st.set({
-                        scriptTypes: on
-                          ? SCRIPT_ORDER.filter((x) => x === t || st.scriptTypes.includes(x))
-                          : st.scriptTypes.filter((x) => x !== t),
-                      })
-                    }
-                  >
-                    {SCRIPT_TYPES[t].short}
-                    <span className="faint">{SCRIPT_TYPES[t].bip}</span>
-                  </Check>
-                ))}
-              </div>
-              <div className="field-hint">
-                Every type is derived from the same keys, so coins sent to any format are found regardless of what the
-                wallet uses. Uncompressed variants only matter for very old wallets.
-              </div>
-            </div>
-
-            <div className="setting-row">
-              <div>
-                <span className="field-label">Count Taproot keys as exposed</span>
-                <div className="field-hint" style={{ marginTop: 2, maxWidth: '52ch' }}>
-                  A Taproot address contains its (tweaked) public key, like P2PK. Turn off if you don't consider that a
-                  risk.
-                </div>
-              </div>
-              <Toggle label="Taproot exposed" checked={st.taprootExposed} onChange={(taprootExposed) => st.set({ taprootExposed })} />
-            </div>
-
-            <div className="setting-row">
-              <span className="field-label">Amounts in</span>
-              <div className="segmented">
-                {(['btc', 'sats'] as const).map((u) => (
-                  <button key={u} type="button" data-on={st.unit === u} onClick={() => st.set({ unit: u })}>
-                    {u === 'btc' ? 'BTC' : 'sats'}
-                  </button>
-                ))}
-              </div>
-            </div>
+            </Group>
           </div>
 
           <div className="dialog-foot">

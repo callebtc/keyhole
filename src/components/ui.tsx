@@ -138,6 +138,20 @@ export function CopyButton({
   );
 }
 
+/**
+ * Truncates in the middle at whatever width the container allows: the head shrinks
+ * with an ellipsis while the last `tail` characters always stay visible.
+ */
+export function MiddleTruncate({ text, tail = 8, className = '' }: { text: string; tail?: number; className?: string }) {
+  if (text.length <= tail * 2) return <span className={className}>{text}</span>;
+  return (
+    <span className={`mid-trunc ${className}`} title={text}>
+      <span className="mid-head">{text.slice(0, -tail)}</span>
+      <span className="mid-tail">{text.slice(-tail)}</span>
+    </span>
+  );
+}
+
 const RISK_LABEL: Record<Risk, string> = {
   danger: 'In danger',
   latent: 'Reused · funded',

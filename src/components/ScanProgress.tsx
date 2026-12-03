@@ -69,10 +69,6 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
             with activity
           </span>
           <span className="faint">{duration(elapsed)}</span>
-          <span className="faint" title={`${queries} requests`}>
-            {NETWORKS[network].label} · {backendLabel}
-            {tip ? ` · block ${tip.toLocaleString('en-US')}` : ''}
-          </span>
         </div>
         <div className="progress-buttons no-print">
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setShowPaths((v) => !v)}>
@@ -88,6 +84,11 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="progress-meta faint" title={`${queries} requests`}>
+        {NETWORKS[network].label} · {backendLabel}
+        {tip ? ` · block ${tip.toLocaleString('en-US')}` : ''}
       </div>
 
       {throttled && (

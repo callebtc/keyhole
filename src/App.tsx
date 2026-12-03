@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Toaster } from 'sonner';
 import NumberFlow from '@number-flow/react';
 import { NETWORKS } from './lib/networks';
+import { formatBtc } from './lib/format';
 import { analyzeAll, summarize, type ReportInput } from './lib/report';
 import { resetScan, useScan } from './state/scan';
 import { useSettings } from './state/settings';
@@ -115,12 +116,14 @@ export function App() {
                 <span className="stat-value">
                   <NumberFlow value={summary.used} />
                 </span>
+                <span className="stat-sub">of {summary.scanned.toLocaleString('en-US')} checked</span>
               </div>
               <div className="card stat" data-tone="warn" data-active={summary.reused > 0}>
                 <span className="stat-label">Reused addresses</span>
                 <span className="stat-value">
                   <NumberFlow value={summary.reused} />
                 </span>
+                <span className="stat-sub">received more than once</span>
               </div>
               <div className="card stat" data-tone="danger" data-active={summary.danger > 0}>
                 <span className="stat-label">
@@ -128,17 +131,20 @@ export function App() {
                 </span>
                 <span className="stat-value">
                   <NumberFlow value={summary.danger} />
-                  <small>funded with exposed key</small>
                 </span>
+                <span className="stat-sub">funded with an exposed key</span>
               </div>
               <div className="card stat" data-tone="danger" data-active={summary.dangerBalance > 0}>
                 <span className="stat-label">Balance at risk</span>
-                <span className="stat-value" style={{ fontSize: 20 }}>
+                <span className="stat-value stat-value-amount">
                   <NumberFlow
                     value={unit === 'btc' ? summary.dangerBalance / 1e8 : summary.dangerBalance}
                     format={unit === 'btc' ? { minimumFractionDigits: 8, maximumFractionDigits: 8 } : undefined}
-                    suffix={unit === 'btc' ? ' BTC' : ' sat'}
                   />
+                  <small>{unit === 'btc' ? 'BTC' : 'sat'}</small>
+                </span>
+                <span className="stat-sub">
+                  of {formatBtc(summary.totalBalance, unit)} found
                 </span>
               </div>
             </div>
