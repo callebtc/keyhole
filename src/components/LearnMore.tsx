@@ -90,6 +90,11 @@ export function LearnMore() {
               <b>What to do:</b> move coins off exposed addresses to a fresh address that has never been spent from, and
               use a new address for every payment. Reusing addresses also tells everyone which payments belong together.
             </p>
+
+            <p className="learn-foot">
+              <b>Privacy:</b> each address is looked up on the server you choose, which can link them together and to your
+              IP address. Use a VPN or Tor, or your own mempool or Electrum server, for full privacy.
+            </p>
           </div>
         </div>
       </div>

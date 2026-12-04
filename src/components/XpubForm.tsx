@@ -193,10 +193,11 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
           </div>
         </div>
 
-        <p className="privacy-note">
-          Each address is looked up on the server you choose, which can link them together and to your IP address. Use a
-          VPN or Tor, or your own mempool or Electrum server, for full privacy.
-        </p>
+        {landing && (
+          <p className="xpub-warning" role="note">
+            Never enter your private key or seed phrase on any website.
+          </p>
+        )}
       </form>
 
       <PrivacyDialog

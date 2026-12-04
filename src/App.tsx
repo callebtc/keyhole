@@ -107,10 +107,6 @@ export function App() {
         {!started && (
           <div className="hero">
             <h1>Find coins sitting behind exposed public keys.</h1>
-            <p className="hero-local">
-              <Icon.shield />
-              <b>Runs locally in your browser.</b>
-            </p>
             <p>
               Paste your wallet's extended public key to find reused addresses and funds behind public keys that are
               already on-chain.
@@ -174,7 +170,8 @@ export function App() {
         {!started && <LearnMore />}
 
         <footer className="footer">
-          Read-only: Keyhole never asks for private keys or seeds and cannot move funds.
+          <Icon.shield />
+          Runs locally in your browser.
         </footer>
       </div>
 

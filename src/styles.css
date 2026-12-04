@@ -313,19 +313,6 @@ a {
   font-size: clamp(15px, 0.25vw + 12px, 17px);
   text-wrap: pretty;
 }
-.hero .hero-local {
-  margin-bottom: 12px;
-  color: var(--ok);
-  font-size: clamp(14px, 0.15vw + 12px, 15px);
-}
-.hero-local svg {
-  display: inline-block;
-  vertical-align: -2px;
-  margin-right: 6px;
-}
-.hero-local b {
-  font-weight: 500;
-}
 
 .section {
   margin-top: 16px;
@@ -592,15 +579,14 @@ a {
   align-items: center;
   color: var(--warn);
 }
-.privacy-note {
-  margin: 10px 0 0;
-  color: var(--text-3);
-  font-size: 12.5px;
-  text-wrap: pretty;
-}
-.xpub[data-landing] .privacy-note {
-  max-width: 60ch;
-  margin-inline: auto;
+
+.xpub-warning {
+  margin: 14px auto 0;
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* ---------- progress ---------- */
@@ -1775,7 +1761,7 @@ a {
   gap: 6px;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--text-2);
@@ -1799,7 +1785,7 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .learn-toggle:hover {
     color: var(--text);
-    border-color: var(--line-hover);
+    background: var(--fill-subtle);
   }
 }
 .learn-panel {
@@ -1898,6 +1884,9 @@ a {
   color: var(--text-2);
   text-wrap: pretty;
 }
+.learn-foot + .learn-foot {
+  margin-top: -14px;
+}
 .learn-foot b {
   color: var(--text);
   font-weight: 600;
@@ -1905,9 +1894,16 @@ a {
 .footer {
   margin-top: auto;
   padding-top: 64px;
-  color: var(--text-3);
+  color: var(--ok);
   font-size: 12px;
   text-align: center;
+}
+.footer svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  margin-right: 6px;
 }
 
 @media (max-width: 960px) {
