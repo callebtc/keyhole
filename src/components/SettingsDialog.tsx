@@ -131,7 +131,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const scanning = useScan((s) => s.phase === 'scanning' || s.phase === 'connecting');
   const net = NETWORKS[st.network];
   const [gapDraft, setGapDraft] = useState<string | null>(null);
-  const ids = { url: useId(), server: useId(), gap: useId(), conc: useId() };
+  const ids = { url: useId(), server: useId(), blockbook: useId(), gap: useId(), conc: useId() };
   const electrum = st.electrum[st.network];
   const setElectrum = (patch: Partial<typeof electrum>) =>
     st.set({ electrum: { ...st.electrum, [st.network]: { ...electrum, ...patch } } });
@@ -166,9 +166,11 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 hint={
                   st.backend === 'esplora'
                     ? 'A mempool.space or Esplora REST API ending in /api. Your own instance must allow browser requests (CORS).'
-                    : HAS_ELECTRUM_BRIDGE
-                      ? 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
-                      : 'Browsers can’t open TCP sockets, so this hosted version only reaches servers with a wss:// address. Run Keyhole locally to use any host:port server.'
+                    : st.backend === 'blockbook'
+                      ? 'A Blockbook server, the indexer behind Trezor Suite. Keyhole uses its WebSocket API, so no CORS setup is needed.'
+                      : HAS_ELECTRUM_BRIDGE
+                        ? 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
+                        : 'Browsers can’t open TCP sockets, so this hosted version only reaches servers with a wss:// address. Run Keyhole locally to use any host:port server.'
                 }
                 control={
                   <Segmented
@@ -178,6 +180,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                     options={[
                       { value: 'esplora', label: 'mempool / Esplora' },
                       { value: 'electrum', label: 'Electrum' },
+                      { value: 'blockbook', label: 'Blockbook' },
                     ]}
                   />
                 }
@@ -204,6 +207,32 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                         />
                       ))}
                     </PresetGrid>
+                  </>
+                ) : st.backend === 'blockbook' ? (
+                  <>
+                    <input
+                      id={ids.blockbook}
+                      className="text-input mono"
+                      value={st.blockbookUrl[st.network]}
+                      spellCheck={false}
+                      autoComplete="off"
+                      placeholder="https://host:port"
+                      onChange={(e) => st.set({ blockbookUrl: { ...st.blockbookUrl, [st.network]: e.target.value } })}
+                      aria-label="Blockbook server"
+                    />
+                    {net.blockbookPresets.length > 0 && (
+                      <PresetGrid>
+                        {net.blockbookPresets.map((p) => (
+                          <Preset
+                            key={p.url}
+                            on={st.blockbookUrl[st.network] === p.url}
+                            title={p.label}
+                            sub={p.url.replace(/^https?:\/\//, '')}
+                            onClick={() => st.set({ blockbookUrl: { ...st.blockbookUrl, [st.network]: p.url } })}
+                          />
+                        ))}
+                      </PresetGrid>
+                    )}
                   </>
                 ) : (
                   <>

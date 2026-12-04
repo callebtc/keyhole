@@ -89,7 +89,7 @@ export function App() {
                 title="Change network and data source"
               >
                 <span className="dot" />
-                {net.label} · {backend === 'esplora' ? 'Esplora' : 'Electrum'}
+                {net.label} · {backend === 'esplora' ? 'Esplora' : backend === 'electrum' ? 'Electrum' : 'Blockbook'}
               </button>
             )}
             {started && (
