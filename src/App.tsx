@@ -15,7 +15,7 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { Icon } from './components/ui';
 import { LearnMore } from './components/LearnMore';
 import { ThemeButton } from './components/ThemeButton';
-import { StarButton } from './components/StarButton';
+import { GitHubWithHint } from './components/LocalHint';
 import { useTheme } from './state/theme';
 
 export function App() {
@@ -100,7 +100,7 @@ export function App() {
             <button type="button" className="btn btn-sm btn-ghost" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
               <Icon.settings /> <span className="btn-label">Settings</span>
             </button>
-            <StarButton />
+            <GitHubWithHint show={!started} />
           </div>
         </header>
 

@@ -292,6 +292,98 @@ a {
   align-items: center;
 }
 
+/* One-time hand-drawn note under the GitHub button (LocalHint.tsx). Appears after 5s, floats gently. */
+.gh-anchor {
+  position: relative;
+  display: flex;
+}
+.gh-hint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gh-hint {
+    --gh-hint-delay: 5s;
+    position: absolute;
+    top: 100%;
+    right: 2px;
+    z-index: 1;
+    display: block;
+    padding: 30px 44px 0 0;
+    color: var(--text-3);
+    font-size: 13px;
+    white-space: nowrap;
+    animation:
+      gh-hint-in 400ms var(--ease-out) var(--gh-hint-delay) both,
+      gh-hint-float 3.6s ease-in-out calc(var(--gh-hint-delay) + 400ms) infinite;
+  }
+  .gh-hint span {
+    display: block;
+    line-height: 1.5;
+    text-align: right;
+    rotate: -2deg;
+  }
+  .gh-hint svg {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    overflow: visible;
+  }
+  .gh-hint path {
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .gh-hint-line {
+    animation: gh-hint-draw 300ms var(--ease-out) calc(var(--gh-hint-delay) + 150ms) forwards;
+  }
+  .gh-hint-head {
+    animation: gh-hint-draw 120ms var(--ease-out) calc(var(--gh-hint-delay) + 450ms) forwards;
+  }
+  /* Keep the float running (same name) so the fade-out doesn't jump. */
+  .gh-hint[data-leaving] {
+    animation:
+      gh-hint-in 400ms var(--ease-out) var(--gh-hint-delay) both,
+      gh-hint-float 3.6s ease-in-out calc(var(--gh-hint-delay) + 400ms) infinite,
+      gh-hint-out 150ms ease-in forwards;
+  }
+}
+@media (max-width: 640px) {
+  .gh-hint {
+    display: none;
+  }
+}
+@keyframes gh-hint-in {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes gh-hint-float {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes gh-hint-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes gh-hint-fade {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@keyframes gh-hint-out {
+  to {
+    opacity: 0;
+  }
+}
+
 .hero {
   /* Sit lower on tall windows, like a search page, without centering (Learn more grows downward). */
   padding: clamp(40px, 14vh, 168px) 0 32px;
@@ -2104,6 +2196,18 @@ a {
   }
   .brand-mark::before {
     transition: none;
+  }
+  .gh-hint {
+    animation: gh-hint-fade 300ms ease var(--gh-hint-delay) both;
+  }
+  .gh-hint[data-leaving] {
+    animation:
+      gh-hint-fade 300ms ease var(--gh-hint-delay) both,
+      gh-hint-out 150ms ease-in forwards;
+  }
+  .gh-hint path {
+    stroke-dashoffset: 0;
+    animation: none;
   }
   .learn-panel,
   .learn[data-open] .learn-panel,
