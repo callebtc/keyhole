@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Toaster } from 'sonner';
 import NumberFlow from '@number-flow/react';
 import { NETWORKS } from './lib/networks';
@@ -14,9 +14,19 @@ import { ReportDialog } from './components/ReportDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { Icon } from './components/ui';
 import { LearnMore } from './components/LearnMore';
+import { ThemeButton } from './components/ThemeButton';
+import { useTheme } from './state/theme';
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeHint, setThemeHint] = useState<string | null>(null);
+  const hintTimer = useRef<number | undefined>(undefined);
+  const showThemeHint = (hint: string) => {
+    setThemeHint(hint);
+    clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setThemeHint(null), 1600);
+  };
+  const resolvedTheme = useTheme((s) => s.resolved);
   const network = useSettings((s) => s.network);
   const backend = useSettings((s) => s.backend);
   const unit = useSettings((s) => s.unit);
@@ -60,11 +70,11 @@ export function App() {
       <div className="shell">
         <header className="topbar">
           <div className="brand">
-            <div className="brand-mark" aria-hidden>
-              <Icon.keyhole />
-            </div>
+            <ThemeButton onChange={showThemeHint} />
             <span className="brand-name">Keyhole</span>
-            <span className="brand-sub">Bitcoin address reuse scanner</span>
+            <span className="brand-sub" key={themeHint ?? 'sub'} data-hint={themeHint ? true : undefined}>
+              {themeHint ?? 'Bitcoin address reuse scanner'}
+            </span>
           </div>
           <div className="topbar-actions">
             {started && (
@@ -171,7 +181,7 @@ export function App() {
         unit={unit}
       />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <Toaster position="bottom-right" richColors closeButton theme="system" />
+      <Toaster position="bottom-right" richColors closeButton theme={resolvedTheme} />
     </>
   );
 }

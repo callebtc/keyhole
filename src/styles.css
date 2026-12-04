@@ -41,37 +41,43 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c0c0d;
-    --surface: #151517;
-    --surface-2: #1c1c1f;
-    --surface-3: #26262a;
-    --text: #f4f4f5;
-    --text-2: #a1a1aa;
-    --text-3: #71717a;
-    --line: rgb(255 255 255 / 0.07);
-    --line-strong: rgb(255 255 255 / 0.13);
-    --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.07);
-    --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08);
-    --shadow-lg: 0 24px 64px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.1);
-    --primary: #f4f4f5;
-    --primary-ink: #0c0c0d;
-    --accent-ink: #fbbf24;
-    --danger: #f87171;
-    --danger-bg: rgb(248 113 113 / 0.08);
-    --danger-line: rgb(248 113 113 / 0.25);
-    --warn: #fb923c;
-    --warn-bg: rgb(251 146 60 / 0.08);
-    --warn-line: rgb(251 146 60 / 0.22);
-    --reuse: #a78bfa;
-    --reuse-bg: rgb(167 139 250 / 0.08);
-    --reuse-line: rgb(167 139 250 / 0.22);
-    --ok: #4ade80;
-    --ok-bg: rgb(74 222 128 / 0.07);
-    --ok-line: rgb(74 222 128 / 0.2);
-    color-scheme: dark;
-  }
+/* Dark theme. index.html sets data-theme before first paint; src/state/theme.ts keeps it in sync. */
+:root[data-theme='dark'] {
+  --bg: #0c0c0d;
+  --surface: #151517;
+  --surface-2: #1c1c1f;
+  --surface-3: #26262a;
+  --text: #f4f4f5;
+  --text-2: #a1a1aa;
+  --text-3: #71717a;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+  --shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-md: 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-lg: 0 24px 64px -12px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --primary: #f4f4f5;
+  --primary-ink: #0c0c0d;
+  --accent-ink: #fbbf24;
+  --danger: #f87171;
+  --danger-bg: rgb(248 113 113 / 0.08);
+  --danger-line: rgb(248 113 113 / 0.25);
+  --warn: #fb923c;
+  --warn-bg: rgb(251 146 60 / 0.08);
+  --warn-line: rgb(251 146 60 / 0.22);
+  --reuse: #a78bfa;
+  --reuse-bg: rgb(167 139 250 / 0.08);
+  --reuse-line: rgb(167 139 250 / 0.22);
+  --ok: #4ade80;
+  --ok-bg: rgb(74 222 128 / 0.07);
+  --ok-line: rgb(74 222 128 / 0.2);
+  color-scheme: dark;
+}
+
+/* Theme switch: the new theme is revealed in a circle from the keyhole (src/state/theme.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 * {
@@ -160,8 +166,25 @@ a {
   width: 32px;
   height: 32px;
   margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--accent);
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.brand-mark:active {
+  transform: scale(0.97);
+}
+.brand-mark::before {
+  transition: scale 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .brand-mark:hover::before {
+    scale: 1.25;
+  }
 }
 .brand-mark::before {
   content: '';
@@ -179,6 +202,16 @@ a {
   font-weight: 600;
   letter-spacing: -0.025em;
   font-size: 17px;
+}
+.brand-sub[data-hint] {
+  color: var(--text-2);
+  animation: hint-in 200ms var(--ease-out);
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
 }
 .brand-sub {
   margin-left: 6px;
@@ -1894,6 +1927,9 @@ a {
   .brand-sub {
     display: none;
   }
+  .brand-sub[data-hint] {
+    display: block;
+  }
   .toolbar > div {
     width: 100%;
   }
@@ -1951,12 +1987,19 @@ a {
   .preset-card:active,
   .net-pill:active,
   .link-quiet:active,
+  .brand-mark:active,
   .learn-toggle:active,
   .xpub-clear:active {
     transform: none;
   }
   .dot[data-phase='scanning'] {
     animation: none;
+  }
+  .brand-sub[data-hint] {
+    animation: none;
+  }
+  .brand-mark::before {
+    transition: none;
   }
   .learn-panel,
   .learn[data-open] .learn-panel,
