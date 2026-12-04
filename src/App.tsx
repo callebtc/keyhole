@@ -13,6 +13,7 @@ import { ContinuePanel } from './components/ContinuePanel';
 import { ReportDialog } from './components/ReportDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { Icon } from './components/ui';
+import { LearnMore } from './components/LearnMore';
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -68,16 +69,18 @@ export function App() {
             </div>
           </div>
           <div className="topbar-actions">
-            <button
-              type="button"
-              className="net-pill"
-              data-test={net.isTest}
-              onClick={() => setSettingsOpen(true)}
-              title="Change network and data source"
-            >
-              <span className="dot" />
-              {net.label} · {backend === 'esplora' ? 'Esplora' : 'Electrum'}
-            </button>
+            {started && (
+              <button
+                type="button"
+                className="net-pill"
+                data-test={net.isTest}
+                onClick={() => setSettingsOpen(true)}
+                title="Change network and data source"
+              >
+                <span className="dot" />
+                {net.label} · {backend === 'esplora' ? 'Esplora' : 'Electrum'}
+              </button>
+            )}
             {started && (
               <button type="button" className="btn btn-sm btn-ghost" onClick={resetScan}>
                 New scan
@@ -92,16 +95,21 @@ export function App() {
         {!started && (
           <div className="hero">
             <h1>Find coins sitting behind exposed public keys.</h1>
+            <p className="hero-local">
+              <Icon.shield />
+              <span>
+                <b>Runs locally in your browser.</b> Your xpub never leaves it.
+              </span>
+            </p>
             <p>
-              Paste your wallet's extended public key. Keyhole derives every common address type, checks which ones were
-              used, and flags addresses that were reused — especially those still holding funds after a spend revealed
-              their public key.
+              Paste your wallet's extended public key to find reused addresses and funds behind public keys that are
+              already on-chain.
             </p>
           </div>
         )}
 
         <div className={started ? 'section' : undefined}>
-          <XpubForm onOpenSettings={() => setSettingsOpen(true)} />
+          <XpubForm landing={!started} onOpenSettings={() => setSettingsOpen(true)} />
         </div>
 
         {started && (
@@ -143,9 +151,7 @@ export function App() {
                   />
                   <small>{unit === 'btc' ? 'BTC' : 'sat'}</small>
                 </span>
-                <span className="stat-sub">
-                  of {formatBtc(summary.totalBalance, unit)} found
-                </span>
+                <span className="stat-sub">of {formatBtc(summary.totalBalance, unit)} found</span>
               </div>
             </div>
 
@@ -155,40 +161,7 @@ export function App() {
           </>
         )}
 
-        {!started && (
-          <div className="explainer">
-            <div className="card">
-              <span className="badge" data-risk="danger">
-                Exposed by output
-              </span>
-              <h3>P2PK & Taproot</h3>
-              <p>
-                Bare pay-to-pubkey outputs and Taproot addresses carry the public key itself. It's public the moment coins
-                arrive.
-              </p>
-            </div>
-            <div className="card">
-              <span className="badge" data-risk="latent">
-                Exposed by spending
-              </span>
-              <h3>P2PKH, P2SH-P2WPKH, P2WPKH</h3>
-              <p>
-                These only publish a hash. The public key appears on-chain with the first spend — anything left on the
-                address after that sits behind a known key.
-              </p>
-            </div>
-            <div className="card">
-              <span className="badge" data-risk="reused">
-                Reuse
-              </span>
-              <h3>Why it matters</h3>
-              <p>
-                Receiving twice to one address links payments together and is how coins end up behind revealed keys —
-                the property a future quantum attacker would need.
-              </p>
-            </div>
-          </div>
-        )}
+        {!started && <LearnMore />}
 
         <footer className="footer">
           Read-only: Keyhole never asks for private keys or seeds and cannot move funds.

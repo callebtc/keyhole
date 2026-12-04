@@ -15,10 +15,11 @@ const EXAMPLES = {
   test: 'vpub5Y6cjg78GGuNLsaPhmYsiw4gYX3HoQiRBiSwDaBXKUafCt9bNwWQiitDk5VZ5BVxYnQdwoTyXSs2JHRPAgjAvtbBrf8ZhDYe2jWAqvZVnsc',
 };
 
-export function XpubForm({ onOpenSettings }: { onOpenSettings: () => void }) {
+export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => void; landing: boolean }) {
   const [input, setInput] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const network = useSettings((s) => s.network);
+  const backend = useSettings((s) => s.backend);
   const setSettings = useSettings((s) => s.set);
   const phase = useScan((s) => s.phase);
   const busy = phase === 'scanning' || phase === 'connecting';
@@ -43,98 +44,118 @@ export function XpubForm({ onOpenSettings }: { onOpenSettings: () => void }) {
     else scan();
   };
 
+  const facts: { label?: string; value: string; mono?: boolean; title?: string }[] = x
+    ? [
+        { value: `${x.prefix} · ${x.family === 'main' ? 'mainnet' : 'test network'}` },
+        { label: 'origin', value: describeOrigin(x, net.coinType), mono: true },
+        { label: 'fingerprint', value: x.fingerprint, mono: true },
+        ...(x.hint ? [{ label: 'prefix suggests', value: SCRIPT_TYPES[x.hint].label }] : []),
+        ...(x.depth !== 3
+          ? [
+              {
+                label: 'depth',
+                value: String(x.depth),
+                title: "Most wallets export account-level keys at depth 3 (m/purpose'/coin'/account').",
+              },
+            ]
+          : []),
+      ]
+    : [];
+
   return (
-    <div className="card xpub-card">
-      <label className="xpub-label" htmlFor="xpub">
-        <span>Extended public key</span>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          style={{ height: 22, marginRight: -8 }}
-          onClick={() => setInput(net.isTest ? EXAMPLES.test : EXAMPLES.main)}
-          title="The well-known “abandon … about” test wallet. Its addresses are reused by thousands of people."
-        >
-          Use an example key
-        </button>
-      </label>
-      <div className="xpub-row">
-        <textarea
-          id="xpub"
-          className="textarea"
-          placeholder="xpub…, ypub…, zpub…, tpub…, vpub… or a descriptor like wpkh([fp/84h/0h/0h]xpub…/0/*)"
-          value={input}
-          spellCheck={false}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <div className="xpub-actions">
-          <button type="button" className="btn btn-primary btn-lg" disabled={!x || mismatch || busy} onClick={submit}>
-            {busy ? 'Scanning…' : 'Scan wallet'}
+    <>
+      <form
+        className="xpub"
+        data-landing={landing || undefined}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div className="xpub-bar" data-invalid={parsed?.error || mismatch ? true : undefined}>
+          <span className="xpub-icon" aria-hidden>
+            <Icon.key />
+          </span>
+          <input
+            id="xpub"
+            className="xpub-input"
+            type="text"
+            aria-label="Extended public key or descriptor"
+            placeholder="Paste an xpub, zpub or descriptor"
+            value={input}
+            spellCheck={false}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            enterKeyHint="go"
+            onChange={(e) => setInput(e.target.value)}
+          />
+          {input && !busy && (
+            <button type="button" className="xpub-clear" aria-label="Clear" onClick={() => setInput('')}>
+              <Icon.x />
+            </button>
+          )}
+          <button type="submit" className="btn btn-primary xpub-go" disabled={!x || mismatch || busy}>
+            <span>{busy ? 'Scanning…' : 'Scan'}</span>
+            {!busy && <Icon.arrow />}
           </button>
-          <span className="faint" style={{ fontSize: 11.5, textAlign: 'center' }}>
-            {net.label}
-          </span>
         </div>
-      </div>
 
-      <div className="xpub-meta" aria-live="polite">
-        {parsed?.error && <span className="input-error">{parsed.error}</span>}
-        {x && !mismatch && (
-          <>
-            <span className="chip">
-              <b>{x.prefix}</b> {x.family === 'main' ? 'mainnet' : 'test network'}
-            </span>
-            <span className="chip">
-              origin <b className="mono">{describeOrigin(x, net.coinType)}</b>
-            </span>
-            <span className="chip">
-              fingerprint <b className="mono">{x.fingerprint}</b>
-            </span>
-            {x.hint && (
-              <span className="chip">
-                prefix suggests <b>{SCRIPT_TYPES[x.hint].label}</b>
+        <div className="xpub-under">
+          <div className="xpub-meta" aria-live="polite">
+            {parsed?.error && <span className="input-error">{parsed.error}</span>}
+            {x && !mismatch && (
+              <span className="facts">
+                {facts.map((f) => (
+                  <span key={f.value + (f.label ?? '')} title={f.title}>
+                    {f.label && <>{f.label} </>}
+                    <b className={f.mono ? 'mono' : undefined}>{f.value}</b>
+                  </span>
+                ))}
               </span>
             )}
-            {x.depth !== 3 && (
-              <span className="chip" title="Most wallets export account-level keys at depth 3 (m/purpose'/coin'/account').">
-                depth <b>{x.depth}</b>
+            {x && mismatch && (
+              <span className="input-warn">
+                <Icon.alert />
+                {x.family === 'test' ? `This ${x.prefix} is a test-network key.` : `This ${x.prefix} is a mainnet key.`}
+                {x.family === 'test' ? (
+                  <NetworkSelect value={network} onChange={(n) => setSettings({ network: n })} />
+                ) : (
+                  <button type="button" className="btn btn-sm" onClick={() => setSettings({ network: 'mainnet' })}>
+                    Switch to Mainnet
+                  </button>
+                )}
               </span>
             )}
-          </>
-        )}
-        {x && mismatch && (
-          <span className="input-warn">
-            <Icon.alert />
-            {x.family === 'test'
-              ? `This ${x.prefix} is a test-network key.`
-              : `This ${x.prefix} is a mainnet key.`}
-            {x.family === 'test' ? (
-              <NetworkSelect value={network} onChange={(n) => setSettings({ network: n })} />
-            ) : (
-              <button type="button" className="btn btn-sm" onClick={() => setSettings({ network: 'mainnet' })}>
-                Switch to Mainnet
-              </button>
+            {!input && (
+              <span className="xpub-links">
+                <button
+                  type="button"
+                  className="link-quiet"
+                  onClick={onOpenSettings}
+                  title="Change network and data source"
+                >
+                  <span className="dot" data-test={net.isTest} />
+                  {net.label} · {backend === 'esplora' ? 'mempool / Esplora' : 'Electrum'}
+                </button>
+                <button
+                  type="button"
+                  className="link-quiet"
+                  onClick={() => setInput(net.isTest ? EXAMPLES.test : EXAMPLES.main)}
+                  title="The well-known “abandon … about” test wallet. Its addresses are reused by thousands of people."
+                >
+                  Try an example key
+                </button>
+              </span>
             )}
-          </span>
-        )}
-      </div>
+          </div>
+        </div>
 
-      <div className="privacy-note">
-        <Icon.shield />
-        <span>
-          Keys are derived in your browser and never sent anywhere. Each derived address is looked up on the server you
-          choose, which can link them together and to your IP address. Use a VPN or Tor, or your own mempool or
-          Electrum server, for full privacy.
-        </span>
-      </div>
+        <p className="privacy-note">
+          Each address is looked up on the server you choose, which can link them together and to your IP address. Use a
+          VPN or Tor, or your own mempool or Electrum server, for full privacy.
+        </p>
+      </form>
 
       <PrivacyDialog
         open={confirmOpen}
@@ -148,6 +169,6 @@ export function XpubForm({ onOpenSettings }: { onOpenSettings: () => void }) {
           onOpenSettings();
         }}
       />
-    </div>
+    </>
   );
 }

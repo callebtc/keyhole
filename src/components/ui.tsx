@@ -23,6 +23,11 @@ export const Icon = {
       <path d="M10.7 12.3L20 3M17 6l3 3M14.5 8.5l2.5 2.5" />
     </svg>
   ),
+  arrow: () => (
+    <svg {...s}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  ),
   external: () => (
     <svg {...s}>
       <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
