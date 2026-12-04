@@ -75,7 +75,9 @@ LIVE=1 npx vitest run test/scan.live.test.ts   # optional end-to-end scans again
 ```
 
 CI (`.github/workflows/ci.yml`) runs typecheck, tests and build on every push and pull request.
-Pushes to `main` deploy to GitHub Pages (`.github/workflows/pages.yml`).
+Pushes to `main` deploy to GitHub Pages (`.github/workflows/pages.yml`). That workflow also rebuilds
+daily to refresh the GitHub star count, which it reads at build time (`VITE_GITHUB_STARS`) so the page
+itself never calls the GitHub API.
 
 ## Conventions
 

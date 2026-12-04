@@ -86,9 +86,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   scrollbar-gutter: stable;
+  /* Paint the whole canvas, including overscroll and any area below short pages. */
+  background: var(--bg);
 }
 body {
   margin: 0;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -141,9 +144,12 @@ a {
 
 /* ---------- layout ---------- */
 .shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 24px 96px;
+  padding: 0 24px 40px;
 }
 .topbar {
   display: flex;
@@ -170,7 +176,7 @@ a {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--accent);
+  color: var(--text);
   flex-shrink: 0;
   cursor: pointer;
   transition: transform 160ms var(--ease-out);
@@ -192,7 +198,12 @@ a {
   inset: -16px;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(247 147 26 / 0.3), rgb(247 147 26 / 0.08) 55%, transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--text) 16%, transparent),
+    color-mix(in srgb, var(--text) 5%, transparent) 55%,
+    transparent
+  );
 }
 .brand-mark svg {
   width: 22px;
@@ -224,6 +235,46 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.stars svg {
+  display: block;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+.stars-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--line-strong);
+}
+.stars-count {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stars:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .stars:hover {
+    color: var(--text);
+    border-color: color-mix(in srgb, var(--text) 30%, transparent);
+  }
+}
 .topbar-actions {
   display: flex;
   gap: 8px;
@@ -231,11 +282,12 @@ a {
 }
 
 .hero {
-  padding: 56px 0 28px;
+  /* Sit lower on tall windows, like a search page, without centering (Learn more grows downward). */
+  padding: clamp(40px, 14vh, 168px) 0 32px;
   text-align: center;
 }
 .hero h1 {
-  font-size: 34px;
+  font-size: clamp(28px, 1.4vw + 16px, 44px);
   line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 600;
@@ -247,13 +299,13 @@ a {
   margin: 0 auto;
   color: var(--text-2);
   max-width: 52ch;
-  font-size: 15px;
+  font-size: clamp(15px, 0.25vw + 12px, 17px);
   text-wrap: pretty;
 }
 .hero .hero-local {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   color: var(--ok);
-  font-size: 14px;
+  font-size: clamp(14px, 0.15vw + 12px, 15px);
 }
 .hero-local svg {
   display: inline-block;
@@ -369,7 +421,8 @@ a {
 
 /* ---------- input ---------- */
 .xpub[data-landing] {
-  max-width: 720px;
+  width: 100%;
+  max-width: 760px;
   margin: 0 auto;
   text-align: center;
 }
@@ -685,6 +738,33 @@ a {
 .notice[data-tone='warn'] {
   background: var(--warn-bg);
   color: var(--warn);
+}
+.secret-warning {
+  width: 100%;
+  margin-top: 0;
+  padding: 12px 8px 12px 14px;
+  text-align: left;
+  animation: hint-in 200ms var(--ease-out);
+}
+.secret-warning > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.secret-warning p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.secret-warning p + p {
+  color: var(--text-2);
+}
+.secret-warning b {
+  font-weight: 600;
+}
+.secret-warning .btn-icon {
+  margin: -4px 0;
+  color: inherit;
 }
 
 /* ---------- stats ---------- */
@@ -1809,7 +1889,8 @@ a {
   font-weight: 600;
 }
 .footer {
-  margin-top: 48px;
+  margin-top: auto;
+  padding-top: 64px;
   color: var(--text-3);
   font-size: 12px;
   text-align: center;
@@ -1930,6 +2011,9 @@ a {
   .brand-sub[data-hint] {
     display: block;
   }
+  .topbar-actions .btn-label {
+    display: none;
+  }
   .toolbar > div {
     width: 100%;
   }
@@ -1988,6 +2072,7 @@ a {
   .net-pill:active,
   .link-quiet:active,
   .brand-mark:active,
+  .stars:active,
   .learn-toggle:active,
   .xpub-clear:active {
     transform: none;
@@ -1995,7 +2080,8 @@ a {
   .dot[data-phase='scanning'] {
     animation: none;
   }
-  .brand-sub[data-hint] {
+  .brand-sub[data-hint],
+  .secret-warning {
     animation: none;
   }
   .brand-mark::before {

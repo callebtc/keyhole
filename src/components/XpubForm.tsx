@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { NETWORKS } from '../lib/networks';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
 import { describeOrigin } from '../lib/xpub';
+import { detectSecret, SECRET_LABEL, type SecretKind } from '../lib/secrets';
 import { startScan, useScan, validateXpub } from '../state/scan';
 import { useSettings } from '../state/settings';
 import { NetworkSelect } from './SettingsDialog';
@@ -18,6 +19,8 @@ const EXAMPLES = {
 export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => void; landing: boolean }) {
   const [input, setInput] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  /** Set when a recovery phrase or private key was pasted or typed; the text itself is never kept. */
+  const [blocked, setBlocked] = useState<SecretKind | null>(null);
   const network = useSettings((s) => s.network);
   const backend = useSettings((s) => s.backend);
   const setSettings = useSettings((s) => s.set);
@@ -28,6 +31,18 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
   const parsed = useMemo(() => (input.trim() ? validateXpub(input) : null), [input]);
   const x = parsed?.xpub ?? null;
   const mismatch = x ? (x.family === 'test') !== net.isTest : false;
+
+  const changeInput = (value: string) => {
+    const secret = detectSecret(value);
+    if (secret) {
+      setInput('');
+      setBlocked(secret);
+      return;
+    }
+    setInput(value);
+    // Keep the warning while someone carries on typing words; drop it once a real key is in.
+    if (validateXpub(value).xpub) setBlocked(null);
+  };
 
   const scan = () => {
     try {
@@ -88,10 +103,19 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
             autoCorrect="off"
             autoCapitalize="off"
             enterKeyHint="go"
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => changeInput(e.target.value)}
+            onPaste={(e) => {
+              // Stop a secret before it ever lands in the field.
+              const secret = detectSecret(e.clipboardData.getData('text'));
+              if (secret) {
+                e.preventDefault();
+                setInput('');
+                setBlocked(secret);
+              }
+            }}
           />
           {input && !busy && (
-            <button type="button" className="xpub-clear" aria-label="Clear" onClick={() => setInput('')}>
+            <button type="button" className="xpub-clear" aria-label="Clear" onClick={() => changeInput('')}>
               <Icon.x />
             </button>
           )}
@@ -103,7 +127,7 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
 
         <div className="xpub-under">
           <div className="xpub-meta" aria-live="polite">
-            {parsed?.error && <span className="input-error">{parsed.error}</span>}
+            {parsed?.error && !blocked && <span className="input-error">{parsed.error}</span>}
             {x && !mismatch && (
               <span className="facts">
                 {facts.map((f) => (
@@ -127,7 +151,25 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
                 )}
               </span>
             )}
-            {!input && (
+            {blocked && (
+              <div className="notice secret-warning" data-tone="danger" role="alert">
+                <Icon.alert />
+                <div>
+                  <p>
+                    <b>That looks like {SECRET_LABEL[blocked]}. It was removed and never left this page.</b>
+                  </p>
+                  <p>
+                    Keyhole only needs your wallet’s <em>public</em> key (xpub, zpub, …), usually found under account details or
+                    “export public key”. Never enter a recovery phrase or private key on a website. If you have before, move those
+                    coins to a new wallet.
+                  </p>
+                </div>
+                <button type="button" className="btn btn-icon" aria-label="Dismiss" onClick={() => setBlocked(null)}>
+                  <Icon.x />
+                </button>
+              </div>
+            )}
+            {!input && !blocked && (
               <span className="xpub-links">
                 <button
                   type="button"
@@ -141,7 +183,7 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
                 <button
                   type="button"
                   className="link-quiet"
-                  onClick={() => setInput(net.isTest ? EXAMPLES.test : EXAMPLES.main)}
+                  onClick={() => changeInput(net.isTest ? EXAMPLES.test : EXAMPLES.main)}
                   title="The well-known “abandon … about” test wallet. Its addresses are reused by thousands of people."
                 >
                   Try an example key

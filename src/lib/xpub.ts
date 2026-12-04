@@ -69,7 +69,7 @@ export function parseXpub(raw: string): ParsedXpub {
   const input = raw.trim();
   if (!input) throw new XpubError('Paste an extended public key to begin.');
 
-  if (/(^|[^a-z])[xyztuvYZUV]prv[1-9A-HJ-NP-Za-km-z]{20,}/.test(input)) {
+  if (/(^|[\s(\],])[xyztuvYZUV]prv[1-9A-HJ-NP-Za-km-z]{20,}/.test(input)) {
     throw new XpubError('That is a private key. Never paste a private key into any website — use the matching public key (xpub/ypub/zpub) instead.');
   }
 
