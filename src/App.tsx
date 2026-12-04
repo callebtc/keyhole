@@ -63,10 +63,8 @@ export function App() {
             <div className="brand-mark" aria-hidden>
               <Icon.keyhole />
             </div>
-            <div>
-              <div className="brand-name">Keyhole</div>
-              <div className="brand-sub">Bitcoin address reuse & public key exposure scanner</div>
-            </div>
+            <span className="brand-name">Keyhole</span>
+            <span className="brand-sub">Bitcoin address reuse scanner</span>
           </div>
           <div className="topbar-actions">
             {started && (
@@ -86,7 +84,7 @@ export function App() {
                 New scan
               </button>
             )}
-            <button type="button" className="btn btn-sm" onClick={() => setSettingsOpen(true)}>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSettingsOpen(true)}>
               <Icon.settings /> Settings
             </button>
           </div>
@@ -97,9 +95,7 @@ export function App() {
             <h1>Find coins sitting behind exposed public keys.</h1>
             <p className="hero-local">
               <Icon.shield />
-              <span>
-                <b>Runs locally in your browser.</b> Your xpub never leaves it.
-              </span>
+              <b>Runs locally in your browser.</b>
             </p>
             <p>
               Paste your wallet's extended public key to find reused addresses and funds behind public keys that are

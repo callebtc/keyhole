@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+  Source for public/og.png, the 1200×630 Open Graph image.
+  Regenerate with headless Chrome or Chromium, from the repository root:
+    chrome --headless --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,630 --screenshot=public/og.png scripts/og-image.html
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      body {
+        font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+        background: #0c0c0d;
+        color: #f4f4f5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .frame {
+        position: relative;
+        height: 100%;
+        padding: 72px 88px;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        background: radial-gradient(760px 520px at 88% 50%, rgb(247 147 26 / 0.09), transparent 70%);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 13px;
+        background: #f4f4f5;
+        color: #0c0c0d;
+        display: grid;
+        place-items: center;
+      }
+      .main {
+        align-self: center;
+        max-width: 700px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 76px;
+        line-height: 1.04;
+        letter-spacing: -0.04em;
+        font-weight: 650;
+      }
+      h1 em {
+        font-style: normal;
+        color: #f7931a;
+      }
+      .local {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #4ade80;
+        font-size: 26px;
+        font-weight: 500;
+      }
+      .hole {
+        position: absolute;
+        right: 120px;
+        top: 50%;
+        translate: 0 -50%;
+        color: #f7931a;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="brand">
+        <div class="mark">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3.5a5 5 0 0 0-2.6 9.27L8 20.5h8l-1.4-7.73A5 5 0 0 0 12 3.5z" />
+          </svg>
+        </div>
+        Keyhole
+      </div>
+
+      <div class="main">
+        <h1>Find coins behind <em>exposed</em> public&nbsp;keys.</h1>
+      </div>
+
+      <div class="local">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+        </svg>
+        Runs locally in your browser.
+      </div>
+
+      <svg class="hole" width="250" height="250" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 3.5a5 5 0 0 0-2.6 9.27L8 20.5h8l-1.4-7.73A5 5 0 0 0 12 3.5z" />
+      </svg>
+    </div>
+  </body>
+</html>
