@@ -56,6 +56,8 @@ funded addresses whose public key is already on-chain.
 - `src/lib/backends/`: `esplora.ts` (REST, adaptive concurrency and backoff), `electrum.ts`
   (JSON-RPC over WebSocket), `limiter.ts`
 - `src/lib/scanner.ts`: per-path gap-limit scanning with resumable state
+- `src/lib/trezor.ts`: reads account keys from a Trezor through Trezor Connect, which is imported
+  only when the user asks for it so the page contacts nothing Trezor-related before that
 - `src/lib/analysis.ts`: risk rules (danger / latent / reused / clean)
 - `src/lib/report.ts`: summary and Markdown/CSV/JSON export
 - `src/state/`: zustand stores (`settings.ts` is persisted to localStorage, `scan.ts` drives scans)
