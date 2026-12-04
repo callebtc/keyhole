@@ -31,24 +31,43 @@
         padding: 72px 88px;
         display: grid;
         grid-template-rows: auto 1fr auto;
-        background: radial-gradient(760px 520px at 88% 50%, rgb(255 255 255 / 0.07), transparent 70%);
+        background: radial-gradient(760px 520px at 86% 50%, rgb(255 255 255 / 0.06), transparent 70%);
       }
+      /* Same as the app's top bar: a bare keyhole in a soft radial glow. */
       .brand {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 16px;
         font-size: 28px;
         font-weight: 600;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.025em;
+      }
+      .sub {
+        margin-left: 8px;
+        padding-left: 22px;
+        border-left: 1.5px solid rgb(255 255 255 / 0.13);
+        color: #71717a;
+        font-size: 24px;
+        font-weight: 400;
+        letter-spacing: -0.01em;
+        line-height: 30px;
       }
       .mark {
-        width: 48px;
-        height: 48px;
-        border-radius: 13px;
-        background: #f4f4f5;
-        color: #0c0c0d;
+        position: relative;
         display: grid;
         place-items: center;
+        width: 40px;
+        height: 40px;
+      }
+      .mark::before {
+        content: '';
+        position: absolute;
+        inset: -22px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgb(244 244 245 / 0.16), rgb(244 244 245 / 0.05) 55%, transparent);
+      }
+      .mark svg {
+        position: relative;
       }
       .main {
         align-self: center;
@@ -65,13 +84,28 @@
         font-style: normal;
         color: #f7931a;
       }
-      .local {
+      /* Outline pills, like every button in the app. */
+      .pills {
         display: flex;
+        gap: 14px;
+      }
+      .pill {
+        display: inline-flex;
         align-items: center;
         gap: 12px;
-        color: #4ade80;
-        font-size: 26px;
+        height: 56px;
+        padding: 0 26px;
+        border: 1.5px solid rgb(255 255 255 / 0.13);
+        border-radius: 999px;
+        color: #a1a1aa;
+        font-size: 24px;
         font-weight: 500;
+      }
+      .pill svg {
+        flex-shrink: 0;
+      }
+      .pill-local {
+        color: #4ade80;
       }
       .hole {
         position: absolute;
@@ -85,23 +119,26 @@
   <body>
     <div class="frame">
       <div class="brand">
-        <div class="mark">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+        <span class="mark">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 3.5a5 5 0 0 0-2.6 9.27L8 20.5h8l-1.4-7.73A5 5 0 0 0 12 3.5z" />
           </svg>
-        </div>
+        </span>
         Keyhole
+        <span class="sub">Bitcoin address reuse scanner</span>
       </div>
 
       <div class="main">
         <h1>Find coins behind <em>exposed</em> public&nbsp;keys.</h1>
       </div>
 
-      <div class="local">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
-        </svg>
-        Runs locally in your browser.
+      <div class="pills">
+        <span class="pill pill-local">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+          </svg>
+          Runs locally in your browser
+        </span>
       </div>
 
       <svg class="hole" width="250" height="250" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
