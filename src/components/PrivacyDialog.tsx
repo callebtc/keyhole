@@ -11,10 +11,11 @@ function serverName(): { name: string; local: boolean } {
     const server = s.electrum[s.network].server.trim();
     host = /^wss?:\/\//i.test(server) ? new URL(server).hostname : server.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
   } else {
+    const url = s.backend === 'blockbook' ? s.blockbookUrl[s.network].trim() : s.esploraUrl[s.network];
     try {
-      host = new URL(s.esploraUrl[s.network]).hostname;
+      host = new URL(url).hostname;
     } catch {
-      host = s.esploraUrl[s.network];
+      host = url;
     }
   }
   const local = /^(localhost|127\.\d+\.\d+\.\d+|::1|0\.0\.0\.0|.+\.local|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|umbrel\.local)$/i.test(host);

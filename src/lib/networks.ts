@@ -32,6 +32,8 @@ export interface NetworkDef {
   /** block explorer used for "view address" links */
   explorer: string;
   electrumPresets: ElectrumPreset[];
+  /** public Blockbook servers (the indexer behind Trezor Suite), where there are any */
+  blockbookPresets: { label: string; url: string }[];
   /** BIP44 coin type used to suggest derivation paths */
   coinType: 0 | 1;
   /** genesis block hash, used to make sure a server is on the selected network (all signets share one) */
@@ -65,6 +67,10 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
       { server: 'wss://blackie.c3-soft.com:57004', tls: true, note: 'c3-soft · WebSocket, no bridge' },
       { server: '127.0.0.1:50001', tls: false, note: 'Your own node' },
     ],
+    blockbookPresets: [
+      { label: 'Trezor', url: 'https://btc1.trezor.io' },
+      { label: 'Trezor', url: 'https://btc2.trezor.io' },
+    ],
     coinType: 0,
     genesis: '000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f',
   },
@@ -85,6 +91,10 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
       { server: 'testnet.aranguren.org:51002', tls: true, note: 'Aranguren' },
       { server: 'blackie.c3-soft.com:57006', tls: true, note: 'c3-soft' },
     ],
+    blockbookPresets: [
+      { label: 'Trezor', url: 'https://tbtc1.trezor.io' },
+      { label: 'Trezor', url: 'https://tbtc2.trezor.io' },
+    ],
     coinType: 1,
     genesis: '000000000933ea01ad0ee984209779baaec3ced90fa3f408719526f8d77f4943',
   },
@@ -98,6 +108,7 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
     esploraPresets: [{ label: 'mempool.space', url: 'https://mempool.space/testnet4/api' }],
     explorer: 'https://mempool.space/testnet4',
     electrumPresets: [{ server: 'mempool.space:40002', tls: true, note: 'mempool.space' }],
+    blockbookPresets: [{ label: 'Trezor', url: 'https://tbtc4.trezor.io' }],
     coinType: 1,
     genesis: '00000000da84f2bafbbc53dee25a72ae507ff4914b867c565be350b0da8bf043',
   },
@@ -114,6 +125,7 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
     ],
     explorer: 'https://mempool.space/signet',
     electrumPresets: [{ server: 'mempool.space:60602', tls: true, note: 'mempool.space' }],
+    blockbookPresets: [],
     coinType: 1,
     genesis: '00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6',
   },
@@ -127,6 +139,7 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
     esploraPresets: [{ label: 'mutinynet.com', url: 'https://mutinynet.com/api' }],
     explorer: 'https://mutinynet.com',
     electrumPresets: [{ server: 'electrum.mutinynet.com:50002', tls: true, note: 'Mutinynet' }],
+    blockbookPresets: [],
     coinType: 1,
     genesis: '00000008819873e925422c1ff0f99f7cc9bbb232af63a077a480a3633bee1ef6',
   },
@@ -143,6 +156,7 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
     ],
     explorer: 'http://localhost:5000',
     electrumPresets: [{ server: '127.0.0.1:50000', tls: false, note: 'Nigiri electrs' }],
+    blockbookPresets: [],
     coinType: 1,
     genesis: '0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206',
   },

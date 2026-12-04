@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { electrumPresetsFor, NETWORKS, type NetworkId } from '../lib/networks';
 import type { ScriptType } from '../lib/scriptTypes';
 
-export type BackendKind = 'esplora' | 'electrum';
+export type BackendKind = 'esplora' | 'electrum' | 'blockbook';
 
 export interface ElectrumSetting {
   server: string;
@@ -15,6 +15,7 @@ export interface Settings {
   backend: BackendKind;
   esploraUrl: Record<NetworkId, string>;
   electrum: Record<NetworkId, ElectrumSetting>;
+  blockbookUrl: Record<NetworkId, string>;
   gap: number;
   concurrency: number;
   scriptTypes: ScriptType[];
@@ -37,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
       return [n, { server: p?.server ?? '', tls: p?.tls ?? true }];
     }),
   ) as Record<NetworkId, ElectrumSetting>,
+  blockbookUrl: Object.fromEntries(ids.map((n) => [n, NETWORKS[n].blockbookPresets[0]?.url ?? ''])) as Record<NetworkId, string>,
   gap: 10,
   concurrency: 2,
   scriptTypes: ['p2wpkh', 'p2tr', 'p2sh-p2wpkh', 'p2pkh', 'p2pk'],
@@ -67,6 +69,7 @@ export const useSettings = create<SettingsStore>()(
           ...p,
           esploraUrl: { ...current.esploraUrl, ...p.esploraUrl },
           electrum: { ...current.electrum, ...p.electrum },
+          blockbookUrl: { ...current.blockbookUrl, ...p.blockbookUrl },
         };
       },
     },
