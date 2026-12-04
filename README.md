@@ -38,6 +38,7 @@ can export it as Markdown, CSV or JSON.
 
 - **Keys:** xpub, ypub, zpub, tpub, upub, vpub (SLIP-132), and single-key descriptors with key origin
   such as `wpkh([fp/84h/0h/0h]xpub…/0/*)`. Private keys are rejected.
+- **Trezor:** read all account keys from a Trezor with one approval, then scan them one by one (see below).
 - **Script types:** P2WPKH (BIP84), P2TR (BIP86), P2SH-P2WPKH (BIP49), P2PKH (BIP44), bare P2PK, plus
   optional uncompressed P2PKH / P2PK for very old wallets. Every type is derived from the same keys,
   so coins sent to any format are found.
@@ -59,6 +60,20 @@ to confirm that you understand this.
 
 - Use a **VPN or Tor** while scanning. Your IP address can often be linked to your real identity.
 - Best: point Keyhole at **your own** mempool or Electrum server (Umbrel, Start9, your own node).
+
+## Import from a Trezor
+
+**Import from Trezor** reads your Trezor's account keys with [Trezor Connect](https://connect.trezor.io/10/)
+10: Native SegWit, Taproot, Nested SegWit and Legacy, accounts #1–3, in one request. Trezor Suite asks
+you to approve it once, in the desktop app when it is running or in a Suite Web pop-up otherwise. Pick
+an account to load its output descriptor, for example `wpkh([fingerprint/84h/0h/0h]xpub…/<0;1>/*)#checksum`,
+and scan it. The keys stay on the page, so switching accounts needs no new approval; later accounts are
+read in further batches of three.
+
+Connect is only loaded when you click the button, so until then the page contacts nothing
+Trezor-related. Only public keys leave the device, and each scan queries the server you chose, exactly
+as for a pasted key. The Suite Web pop-up needs pop-ups and third-party storage allowed for
+`suite.trezor.io`.
 
 ## Backends
 
@@ -112,6 +127,11 @@ LIVE=1 npx vitest run test/scan.live.test.ts   # end-to-end scans against public
 ```
 
 Live tests hit public servers and are skipped unless `LIVE=1` is set.
+
+To try **Import from Trezor** without a device, run [trezor-user-env](https://github.com/trezor/trezor-user-env)
+(Trezor's emulator and Bridge), load a seed and start the Bridge from its dashboard at
+http://localhost:9002. The Suite Web pop-up then finds the emulator; Suite warns that the emulator's
+firmware hash check failed, which is expected.
 
 ## Project
 
