@@ -54,7 +54,7 @@ export function ContinuePanel() {
           resumes where each path stopped — nothing is scanned twice
         </span>
       </div>
-      <div className="card continue">
+      <div className="continue">
         <div className="continue-grid">
           <div>
             <label className="field-label" htmlFor="gap">

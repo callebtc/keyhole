@@ -38,6 +38,10 @@
 
   --radius: 12px;
   --radius-sm: 8px;
+  /* Outline controls (the GitHub button look): hairline border, stronger on hover and focus. */
+  --line-hover: color-mix(in srgb, var(--text) 30%, transparent);
+  --fill-subtle: color-mix(in srgb, var(--text) 8%, transparent);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--text) 10%, transparent);
   color-scheme: light;
 }
 
@@ -125,7 +129,7 @@ a {
   color: var(--text-3);
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--line-hover);
   outline-offset: 2px;
 }
 
@@ -210,9 +214,16 @@ a {
   height: 22px;
 }
 .brand-name {
+  font: inherit;
   font-weight: 600;
   letter-spacing: -0.025em;
   font-size: 17px;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
 }
 .brand-sub[data-hint] {
   color: var(--text-2);
@@ -316,11 +327,6 @@ a {
   font-weight: 500;
 }
 
-.card {
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-}
 .section {
   margin-top: 16px;
 }
@@ -344,21 +350,23 @@ a {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
+  height: 32px;
   padding: 0 14px;
-  border-radius: var(--radius-sm);
-  border: 0;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
   font-weight: 500;
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
+  text-decoration: none;
   transition:
     transform 160ms var(--ease-out),
+    border-color 150ms ease,
+    color 150ms ease,
     background-color 150ms ease,
-    box-shadow 150ms ease,
     opacity 150ms ease;
 }
 .btn:active:not(:disabled) {
@@ -370,18 +378,16 @@ a {
 }
 .btn-primary {
   background: var(--primary);
+  border-color: var(--primary);
   color: var(--primary-ink);
-  box-shadow: none;
 }
 .btn-ghost {
-  background: transparent;
-  box-shadow: none;
-  color: var(--text-2);
+  /* same outline look; kept as a name for quieter actions */
 }
 .btn-danger {
   background: var(--danger);
+  border-color: var(--danger);
   color: #fff;
-  box-shadow: none;
 }
 .btn-lg {
   height: 40px;
@@ -390,32 +396,36 @@ a {
 }
 .btn-sm {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 11px;
   font-size: 12.5px;
 }
 .btn-icon {
   width: 28px;
   height: 28px;
   padding: 0;
-  background: transparent;
-  box-shadow: none;
+  border-color: transparent;
   color: var(--text-3);
 }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled) {
-    background: var(--surface-2);
+    color: var(--text);
+    border-color: var(--line-hover);
   }
-  .btn-primary:hover:not(:disabled) {
-    background: var(--primary);
+  .btn-primary:hover:not(:disabled),
+  .btn-danger:hover:not(:disabled) {
+    color: var(--primary-ink);
     opacity: 0.88;
   }
   .btn-danger:hover:not(:disabled) {
-    background: var(--danger);
-    opacity: 0.9;
+    color: #fff;
+    border-color: var(--danger);
+  }
+  .btn-primary:hover:not(:disabled) {
+    border-color: var(--primary);
   }
   .btn-icon:hover:not(:disabled) {
-    color: var(--text);
-    background: var(--surface-2);
+    border-color: transparent;
+    background: var(--fill-subtle);
   }
 }
 
@@ -433,19 +443,21 @@ a {
   height: 56px;
   padding: 0 7px 0 20px;
   border-radius: 28px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow 150ms ease;
+  border: 1px solid var(--line-strong);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 .xpub-bar:focus-within {
-  box-shadow: var(--shadow-md);
+  border-color: var(--line-hover);
+  box-shadow: var(--ring);
 }
 .xpub-bar[data-invalid]:not(:focus-within) {
-  box-shadow: inset 0 0 0 1px var(--danger-line);
+  border-color: var(--danger-line);
 }
 @media (hover: hover) and (pointer: fine) {
   .xpub-bar:hover {
-    box-shadow: var(--shadow-md);
+    border-color: var(--line-hover);
   }
 }
 .xpub-icon {
@@ -500,7 +512,7 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .xpub-clear:hover {
     color: var(--text);
-    background: var(--surface-2);
+    background: var(--fill-subtle);
   }
 }
 .xpub-go {
@@ -518,7 +530,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
+  gap: 8px 16px;
   min-height: 28px;
   font-size: 13px;
   color: var(--text-3);
@@ -540,18 +552,18 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition:
     color 150ms ease,
-    background-color 150ms ease,
+    border-color 150ms ease,
     transform 160ms var(--ease-out);
 }
 .link-quiet:active {
@@ -560,7 +572,7 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .link-quiet:hover {
     color: var(--text);
-    background: var(--surface-2);
+    border-color: var(--line-hover);
   }
 }
 .link-quiet .dot {
@@ -593,7 +605,9 @@ a {
 
 /* ---------- progress ---------- */
 .progress-card {
-  padding: 14px 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .progress-top {
   display: flex;
@@ -637,7 +651,7 @@ a {
   row-gap: 2px;
   color: var(--text-2);
   font-size: 13px;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
 }
 .progress-stats > span {
@@ -716,8 +730,8 @@ a {
 }
 .notice {
   margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  border-radius: 14px;
   font-size: 13px;
   display: flex;
   gap: 8px;
@@ -771,19 +785,23 @@ a {
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 12px;
-  row-gap: 12px;
-  margin-top: 16px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
 }
 /* Each tile spans three shared rows (label / value / caption) via subgrid, so
    values line up across a row even when a label or caption wraps. */
 .stat {
-  padding: 14px 16px;
+  padding: 18px 20px;
   display: grid;
   grid-row: span 3;
   grid-template-rows: subgrid;
   row-gap: 4px;
   min-width: 0;
+  border-left: 1px solid var(--line);
+}
+.stat:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .stat-label {
   font-size: 12.5px;
@@ -822,10 +840,6 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.stat[data-tone='danger'][data-active='true'] {
-  background: var(--danger-bg);
-  box-shadow: 0 0 0 1px var(--danger-line);
-}
 .stat[data-tone='danger'][data-active='true'] .stat-value,
 .stat[data-tone='danger'][data-active='true'] .stat-value small,
 .stat[data-tone='danger'][data-active='true'] .stat-label {
@@ -847,8 +861,8 @@ a {
 .tabs {
   position: relative;
   display: inline-flex;
-  background: var(--surface-2);
-  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   padding: 3px;
   gap: 2px;
 }
@@ -856,11 +870,11 @@ a {
   white-space: nowrap;
   position: relative;
   z-index: 1;
-  height: 28px;
+  height: 26px;
   padding: 0 12px;
   border: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
@@ -885,32 +899,37 @@ a {
   top: var(--active-tab-top);
   width: var(--active-tab-width);
   height: var(--active-tab-height);
-  background: var(--surface);
-  border-radius: 6px;
-  box-shadow: var(--shadow-sm);
+  background: var(--fill-subtle);
+  border-radius: 999px;
   transition:
     left 200ms var(--ease-out),
     width 200ms var(--ease-out);
 }
 .search {
-  height: 32px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  padding: 0 10px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 14px;
   width: 260px;
   font-size: 13px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 .search:focus {
   outline: none;
-  box-shadow:
-    var(--shadow-sm),
-    0 0 0 3px rgb(247 147 26 / 0.18);
+  border-color: var(--line-hover);
+  box-shadow: var(--ring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .search:hover {
+    border-color: var(--line-hover);
+  }
 }
 
 .list {
-  overflow: hidden;
+  border-top: 1px solid var(--line);
 }
 .list-head,
 .row-main {
@@ -936,17 +955,15 @@ a {
 .row {
   border-bottom: 1px solid var(--line);
 }
-.row:last-child {
-  border-bottom: 0;
-}
 .row-main {
   min-height: 50px;
   cursor: pointer;
+  border-radius: 10px;
   transition: background-color 120ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .row-main:hover {
-    background: var(--surface-2);
+    background: var(--fill-subtle);
   }
 }
 .row[data-risk='danger'] {
@@ -1019,10 +1036,19 @@ a {
 }
 .history a {
   text-decoration: none;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--surface-2);
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   color: var(--text-2);
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .history a:hover {
+    color: var(--text);
+    border-color: var(--line-hover);
+  }
 }
 .empty {
   padding: 48px 16px;
@@ -1074,7 +1100,9 @@ a {
 
 /* ---------- continue panel ---------- */
 .continue {
-  padding: 16px;
+  margin-top: 32px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--line);
   display: grid;
   gap: 16px;
 }
@@ -1098,13 +1126,21 @@ a {
 .text-input {
   height: 34px;
   width: 100%;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 14px;
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .number-input:hover,
+  .text-input:hover {
+    border-color: var(--line-hover);
+  }
 }
 .text-input.mono {
   font-size: 12.5px;
@@ -1112,9 +1148,8 @@ a {
 .number-input:focus,
 .text-input:focus {
   outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    0 0 0 3px rgb(247 147 26 / 0.18);
+  border-color: var(--line-hover);
+  box-shadow: var(--ring);
 }
 .checks {
   display: flex;
@@ -1122,33 +1157,35 @@ a {
   gap: 6px;
 }
 .check {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
-  background: var(--surface-2);
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   font-size: 12.5px;
   cursor: pointer;
   user-select: none;
   color: var(--text-2);
-  box-shadow: inset 0 0 0 1px transparent;
   transition:
-    background-color 150ms ease,
+    border-color 150ms ease,
     color 150ms ease,
-    box-shadow 150ms ease,
     transform 160ms var(--ease-out);
 }
 .check:active {
   transform: scale(0.97);
 }
 .check[data-on='true'] {
-  background: var(--surface);
   color: var(--text);
-  box-shadow:
-    inset 0 0 0 1px var(--line-strong),
-    0 1px 2px rgb(0 0 0 / 0.06);
+  border-color: var(--line-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .check:not([data-disabled='true']):hover {
+    color: var(--text);
+    border-color: var(--line-hover);
+  }
 }
 .check[data-disabled='true'] {
   opacity: 0.5;
@@ -1161,11 +1198,8 @@ a {
   height: 1px;
   pointer-events: none;
 }
-.check {
-  position: relative;
-}
 .check:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--line-hover);
   outline-offset: 1px;
 }
 .check .box {
@@ -1215,7 +1249,8 @@ a {
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--surface);
-  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
   box-shadow: var(--shadow-lg);
   transition:
     opacity 200ms var(--ease-out),
@@ -1252,12 +1287,12 @@ a {
 }
 .check-block {
   height: auto;
-  padding: 10px 12px;
+  padding: 12px 14px;
   align-items: flex-start;
   gap: 10px;
+  border-radius: 14px;
   font-size: 13px;
   line-height: 1.45;
-  background: var(--surface-2);
 }
 .check-block .box {
   flex-shrink: 0;
@@ -1314,35 +1349,6 @@ a {
 .dialog-foot .grp {
   display: flex;
   gap: 6px;
-}
-.segmented {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  background: var(--surface-2);
-  border-radius: 9px;
-  padding: 3px;
-  gap: 2px;
-}
-.segmented button {
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
-}
-.segmented button[data-on='true'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
 }
 .switch {
   position: relative;
@@ -1444,15 +1450,15 @@ a {
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  background: var(--surface-2);
-  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   padding: 3px;
   gap: 2px;
 }
 .segmented button {
-  height: 28px;
+  height: 26px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   padding: 0 12px;
   font-size: 13px;
@@ -1466,9 +1472,13 @@ a {
     box-shadow 150ms ease;
 }
 .segmented button[data-on='true'] {
-  background: var(--surface);
+  background: var(--fill-subtle);
   color: var(--text);
-  box-shadow: var(--shadow-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  .segmented button:not([data-on='true']):hover {
+    color: var(--text);
+  }
 }
 /* rings inside compact controls sit on the element's edge instead of 2px outside it */
 .segmented button:focus-visible,
@@ -1483,7 +1493,7 @@ a {
 }
 .input-group .check {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
 }
 .preset-grid {
   display: grid;
@@ -1494,26 +1504,23 @@ a {
   display: grid;
   gap: 1px;
   min-width: 0;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px transparent;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: transparent;
   text-align: left;
   cursor: pointer;
   transition:
+    border-color 150ms ease,
     background-color 150ms ease,
-    box-shadow 150ms ease,
     transform 160ms var(--ease-out);
 }
 .preset-card:active {
   transform: scale(0.98);
 }
 .preset-card[data-on='true'] {
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1.5px var(--text-2),
-    0 1px 2px rgb(0 0 0 / 0.06);
+  border-color: var(--text-2);
+  background: var(--fill-subtle);
 }
 .preset-title,
 .preset-sub {
@@ -1536,7 +1543,7 @@ a {
   gap: 6px;
 }
 .check-grid .check {
-  height: 30px;
+  height: 32px;
 }
 .check-aside {
   margin-left: auto;
@@ -1544,7 +1551,7 @@ a {
 }
 @media (hover: hover) and (pointer: fine) {
   .preset-card[data-on='false']:hover {
-    background: var(--surface-3);
+    border-color: var(--line-hover);
   }
 }
 
@@ -1556,17 +1563,23 @@ a {
   gap: 8px;
   height: 34px;
   min-width: 180px;
-  padding: 0 10px 0 12px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
   font-size: 13.5px;
   cursor: pointer;
+  transition: border-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .select-trigger:hover {
+    border-color: var(--line-hover);
+  }
 }
 .select-popup {
   background: var(--surface);
-  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
   box-shadow: var(--shadow-md);
   padding: 4px;
   min-width: var(--anchor-width);
@@ -1590,13 +1603,13 @@ a {
   gap: 16px;
   height: 32px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 12px;
   font-size: 13.5px;
   cursor: default;
   outline: none;
 }
 .select-item[data-highlighted] {
-  background: var(--surface-2);
+  background: var(--fill-subtle);
 }
 .select-item small {
   color: var(--text-3);
@@ -1607,21 +1620,24 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-2);
-  transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--ease-out);
   font-size: 12.5px;
   font-weight: 500;
-  border: 0;
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
   .net-pill:hover {
     color: var(--text);
-    background: var(--surface-2);
+    border-color: var(--line-hover);
   }
 }
 .net-pill:active {
@@ -1636,10 +1652,10 @@ a {
 
 /* ---------- report ---------- */
 .verdict {
-  padding: 16px;
-  border-radius: 12px;
   display: grid;
   gap: 4px;
+  padding-left: 14px;
+  border-left: 2px solid currentColor;
 }
 .verdict h3 {
   margin: 0;
@@ -1652,38 +1668,36 @@ a {
   max-width: 65ch;
 }
 .verdict[data-tone='danger'] {
-  background: var(--danger-bg);
   color: var(--danger);
-  box-shadow: inset 0 0 0 1px var(--danger-line);
 }
 .verdict[data-tone='warn'] {
-  background: var(--warn-bg);
   color: var(--warn);
-  box-shadow: inset 0 0 0 1px var(--warn-line);
 }
 .verdict[data-tone='ok'] {
-  background: var(--ok-bg);
   color: var(--ok);
-  box-shadow: inset 0 0 0 1px var(--ok-line);
 }
 .verdict[data-tone='empty'] {
-  background: var(--surface-2);
+  color: var(--text-3);
+}
+.verdict[data-tone='empty'] h3 {
+  color: var(--text);
 }
 .verdict p {
   color: var(--text-2);
 }
 .report-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .report-grid > div {
-  background: var(--surface);
-  padding: 12px 14px;
+  padding: 12px 16px;
+  border-left: 1px solid var(--line);
+}
+.report-grid > div:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .report-grid > div {
   display: grid;
@@ -1760,9 +1774,9 @@ a {
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 16px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-2);
   font-size: 13px;
@@ -1785,7 +1799,7 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .learn-toggle:hover {
     color: var(--text);
-    background: var(--surface-2);
+    border-color: var(--line-hover);
   }
 }
 .learn-panel {
@@ -1877,9 +1891,9 @@ a {
 }
 .learn-foot {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
   font-size: 13px;
   color: var(--text-2);
   text-wrap: pretty;
@@ -1897,8 +1911,18 @@ a {
 }
 
 @media (max-width: 960px) {
-  .stats {
+  .stats,
+  .report-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stat:nth-child(odd),
+  .report-grid > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .stat:nth-child(n + 3),
+  .report-grid > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
   }
   .stat-value-amount {
     font-size: 22px;
@@ -1932,9 +1956,6 @@ a {
   .learn-dl > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-  }
-  .report-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
   .kv {
     grid-template-columns: 1fr auto;
@@ -2030,7 +2051,8 @@ a {
     font-size: 12.5px;
   }
   .stat {
-    padding: 12px 14px;
+    padding-top: 14px;
+    padding-bottom: 14px;
   }
   .stat-value {
     font-size: 24px;

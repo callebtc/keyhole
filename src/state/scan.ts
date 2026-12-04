@@ -89,13 +89,14 @@ function specsFor(types: ScriptType[], templates: string[]): BranchSpec[] {
 }
 
 /** Batches the flood of scanner callbacks into ~10 store updates per second. */
-function makeFlusher() {
+function makeFlusher(isCurrent: () => boolean) {
   let foundBuf: FoundAddress[] = [];
   let dirty = new Set<BranchState>();
   let q = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => {
     timer = null;
+    if (!isCurrent()) return;
     const s = useScan.getState();
     const branches = { ...s.branches };
     for (const b of dirty) branches[b.id] = { ...b };
@@ -136,8 +137,11 @@ function makeFlusher() {
 async function run(branchIds: string[]) {
   const st = useScan.getState();
   const settings = useSettings.getState();
-  abort = new AbortController();
-  const signal = abort.signal;
+  const controller = new AbortController();
+  abort = controller;
+  const signal = controller.signal;
+  // A reset or a newer scan replaces `abort`; from then on this run must not touch the store.
+  const isCurrent = () => abort === controller;
   useScan.setState({ phase: 'connecting', error: null, runStartedAt: Date.now(), finishedAt: null, throttledAt: null });
 
   try {
@@ -146,6 +150,7 @@ async function run(branchIds: string[]) {
     useScan.setState({ backendLabel: backend.label, backendKind: backend.kind });
     const tip = await backend.init(signal);
     const genesis = await backend.genesis(signal);
+    if (!isCurrent()) return;
     const expected = NETWORKS[st.network];
     if (genesis && genesis !== expected.genesis) {
       const other = networkForGenesis(genesis);
@@ -157,9 +162,10 @@ async function run(branchIds: string[]) {
 
     // live branch objects: the scanner mutates these; the flusher copies them into the store
     const live = branchIds.map((id) => ({ ...useScan.getState().branches[id] }));
-    const { hooks, flushNow } = makeFlusher();
+    const { hooks, flushNow } = makeFlusher(isCurrent);
     await scanBranches(live, deriver!, backend, useScan.getState().gap, hooks, signal);
     flushNow();
+    if (!isCurrent()) return;
 
     const after = useScan.getState();
     const now = Date.now();
@@ -180,6 +186,7 @@ async function run(branchIds: string[]) {
         : null,
     });
   } catch (e) {
+    if (!isCurrent()) return;
     const now = Date.now();
     const s = useScan.getState();
     const elapsedMs = s.elapsedMs + (now - (s.runStartedAt ?? now));
@@ -273,6 +280,7 @@ export function continueScan(opts: ContinueOptions) {
 
 export function resetScan() {
   abort?.abort();
+  abort = null;
   backend?.close();
   backend = null;
   deriver = null;

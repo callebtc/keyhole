@@ -72,7 +72,9 @@ export function App() {
         <header className="topbar">
           <div className="brand">
             <ThemeButton onChange={showThemeHint} />
-            <span className="brand-name">Keyhole</span>
+            <button type="button" className="brand-name" onClick={() => { resetScan(); window.scrollTo({ top: 0 }); }}>
+              Keyhole
+            </button>
             <span className="brand-sub" key={themeHint ?? 'sub'} data-hint={themeHint ? true : undefined}>
               {themeHint ?? 'Bitcoin address reuse scanner'}
             </span>
@@ -127,21 +129,21 @@ export function App() {
             </div>
 
             <div className="stats">
-              <div className="card stat">
+              <div className="stat">
                 <span className="stat-label">Addresses with activity</span>
                 <span className="stat-value">
                   <NumberFlow value={summary.used} />
                 </span>
                 <span className="stat-sub">of {summary.scanned.toLocaleString('en-US')} checked</span>
               </div>
-              <div className="card stat" data-tone="warn" data-active={summary.reused > 0}>
+              <div className="stat" data-tone="warn" data-active={summary.reused > 0}>
                 <span className="stat-label">Reused addresses</span>
                 <span className="stat-value">
                   <NumberFlow value={summary.reused} />
                 </span>
                 <span className="stat-sub">received more than once</span>
               </div>
-              <div className="card stat" data-tone="danger" data-active={summary.danger > 0}>
+              <div className="stat" data-tone="danger" data-active={summary.danger > 0}>
                 <span className="stat-label">
                   <Icon.alert /> In danger
                 </span>
@@ -150,7 +152,7 @@ export function App() {
                 </span>
                 <span className="stat-sub">funded with an exposed key</span>
               </div>
-              <div className="card stat" data-tone="danger" data-active={summary.dangerBalance > 0}>
+              <div className="stat" data-tone="danger" data-active={summary.dangerBalance > 0}>
                 <span className="stat-label">Balance at risk</span>
                 <span className="stat-value stat-value-amount">
                   <NumberFlow

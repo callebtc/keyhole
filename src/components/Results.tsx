@@ -84,7 +84,7 @@ export function Results({ rows }: { rows: Row[] }) {
         />
       </div>
 
-      <div className="card list">
+      <div className="list">
         <div className="list-head">
           <span>Status</span>
           <span>Type</span>

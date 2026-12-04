@@ -49,7 +49,7 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
   const throttled = active && throttledAt != null && Date.now() - throttledAt < 8000;
 
   return (
-    <div className="card progress-card">
+    <div className="progress-card">
       <div className="progress-top">
         <span className="phase">
           <span className="dot" data-phase={phase} />
