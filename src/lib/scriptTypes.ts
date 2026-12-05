@@ -64,7 +64,7 @@ export const SCRIPT_TYPES: Record<ScriptType, ScriptTypeDef> = {
   'p2pk-u': {
     id: 'p2pk-u',
     label: 'P2PK uncompressed',
-    short: 'P2PK·u',
+    short: 'P2PK-u',
     bip: 'bare',
     exposure: 'output',
     description: 'Bare output with the uncompressed form of the key (2009–2012 era software).',
@@ -73,7 +73,7 @@ export const SCRIPT_TYPES: Record<ScriptType, ScriptTypeDef> = {
   'p2pkh-u': {
     id: 'p2pkh-u',
     label: 'Legacy uncompressed',
-    short: 'P2PKH·u',
+    short: 'P2PKH-u',
     bip: 'pre-BIP32',
     exposure: 'spend',
     description: 'Legacy address hashed from the uncompressed key (very old wallets).',

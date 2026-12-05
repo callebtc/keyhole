@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Toaster } from 'sonner';
 import NumberFlow from '@number-flow/react';
 import { NETWORKS } from './lib/networks';
-import { formatBtc } from './lib/format';
+import { serverHost } from './lib/server';
+import { formatBtcTrimmed } from './lib/format';
 import { analyzeAll, summarize, type ReportInput } from './lib/report';
 import { resetScan, useScan } from './state/scan';
 import { useSettings } from './state/settings';
@@ -12,6 +13,7 @@ import { Results } from './components/Results';
 import { ContinuePanel } from './components/ContinuePanel';
 import { ReportDialog } from './components/ReportDialog';
 import { SettingsDialog } from './components/SettingsDialog';
+import { ServerDialog } from './components/ServerDialog';
 import { Icon } from './components/ui';
 import { LearnMore } from './components/LearnMore';
 import { ThemeButton } from './components/ThemeButton';
@@ -20,6 +22,7 @@ import { useTheme } from './state/theme';
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
   const [themeHint, setThemeHint] = useState<string | null>(null);
   const hintTimer = useRef<number | undefined>(undefined);
   const showThemeHint = (hint: string) => {
@@ -30,6 +33,9 @@ export function App() {
   const resolvedTheme = useTheme((s) => s.resolved);
   const network = useSettings((s) => s.network);
   const backend = useSettings((s) => s.backend);
+  const configuredServer = useSettings((s) => (s.backend === 'electrum' ? s.electrum[s.network].server : s.esploraUrl[s.network]));
+  const scanServer = useScan((s) => s.backendLabel);
+  const scanNetwork = useScan((s) => s.network);
   const unit = useSettings((s) => s.unit);
   const taprootExposed = useSettings((s) => s.taprootExposed);
 
@@ -65,9 +71,27 @@ export function App() {
   const started = phase !== 'idle';
   const finished = phase === 'done' || phase === 'stopped' || phase === 'error';
   const net = NETWORKS[network];
+  // The server in the top bar: the one the current results came from, otherwise the one the next scan will use.
+  const shownNet = started && scanServer ? NETWORKS[scanNetwork] : net;
+  const shownHost = serverHost(started && scanServer ? scanServer : configuredServer) || (backend === 'esplora' ? 'Esplora' : 'Electrum');
+
+  // The background glow follows the scan: warm on the landing page, grey while scanning,
+  // then the verdict. Reused-only results get the reuse colour rather than an all-clear green.
+  const glow = !started
+    ? 'idle'
+    : !finished || phase === 'error'
+      ? 'scanning'
+      : summary.danger > 0
+        ? 'danger'
+        : summary.reused > 0
+          ? 'reused'
+          : 'clean';
 
   return (
     <>
+      <div className="glow" data-glow={glow} aria-hidden>
+        <i />
+      </div>
       <div className="shell">
         <header className="topbar">
           <div className="brand">
@@ -80,18 +104,19 @@ export function App() {
             </span>
           </div>
           <div className="topbar-actions">
-            {started && (
-              <button
-                type="button"
-                className="net-pill"
-                data-test={net.isTest}
-                onClick={() => setSettingsOpen(true)}
-                title="Change network and data source"
-              >
-                <span className="dot" />
-                {net.label} · {backend === 'esplora' ? 'Esplora' : 'Electrum'}
-              </button>
-            )}
+            <button
+              type="button"
+              className="net-pill"
+              data-test={shownNet.isTest}
+              onClick={() => setServerOpen(true)}
+              title={`${shownNet.label}, ${shownHost}`}
+            >
+              <span className="dot" />
+              <span className="net-text">
+                <span className="net-label">{shownNet.label}, </span>
+                {shownHost}
+              </span>
+            </button>
             {started && (
               <button type="button" className="btn btn-sm btn-ghost" onClick={resetScan}>
                 New scan
@@ -115,7 +140,7 @@ export function App() {
         )}
 
         <div className={started ? 'section' : undefined}>
-          <XpubForm landing={!started} onOpenSettings={() => setSettingsOpen(true)} />
+          <XpubForm landing={!started} onOpenSettings={() => setServerOpen(true)} />
         </div>
 
         {started && (
@@ -124,40 +149,42 @@ export function App() {
               <ScanProgress onReport={() => useScan.setState({ reportOpen: true })} />
             </div>
 
-            <div className="stats">
-              <div className="stat">
-                <span className="stat-label">Addresses with activity</span>
-                <span className="stat-value">
-                  <NumberFlow value={summary.used} />
+            <div className="summary">
+              <div className="summary-card summary-hero" data-tone="danger" data-active={summary.dangerBalance > 0}>
+                <span className="stat-label">Balance at risk</span>
+                <span
+                  className="stat-value"
+                  // Character count, so CSS can shrink long amounts to fit instead of cutting them off.
+                  style={{ '--chars': formatBtcTrimmed(summary.dangerBalance, unit).length } as CSSProperties}
+                >
+                  <NumberFlow
+                    value={unit === 'btc' ? summary.dangerBalance / 1e8 : summary.dangerBalance}
+                    format={unit === 'btc' ? { minimumFractionDigits: 0, maximumFractionDigits: 8 } : undefined}
+                  />
+                  <small>{unit === 'btc' ? 'BTC' : 'sat'}</small>
                 </span>
-                <span className="stat-sub">of {summary.scanned.toLocaleString('en-US')} checked</span>
+                <span className="stat-sub">of {formatBtcTrimmed(summary.totalBalance, unit)} found</span>
               </div>
-              <div className="stat" data-tone="warn" data-active={summary.reused > 0}>
+              <div className="summary-card" data-tone="danger" data-active={summary.danger > 0}>
+                <span className="stat-label">In danger</span>
+                <span className="stat-value">
+                  <NumberFlow value={summary.danger} />
+                </span>
+                <span className="stat-sub">funded with an exposed key</span>
+              </div>
+              <div className="summary-card" data-tone="warn" data-active={summary.reused > 0}>
                 <span className="stat-label">Reused addresses</span>
                 <span className="stat-value">
                   <NumberFlow value={summary.reused} />
                 </span>
                 <span className="stat-sub">received more than once</span>
               </div>
-              <div className="stat" data-tone="danger" data-active={summary.danger > 0}>
-                <span className="stat-label">
-                  <Icon.alert /> In danger
-                </span>
+              <div className="summary-card">
+                <span className="stat-label">Addresses with activity</span>
                 <span className="stat-value">
-                  <NumberFlow value={summary.danger} />
+                  <NumberFlow value={summary.used} />
                 </span>
-                <span className="stat-sub">funded with an exposed key</span>
-              </div>
-              <div className="stat" data-tone="danger" data-active={summary.dangerBalance > 0}>
-                <span className="stat-label">Balance at risk</span>
-                <span className="stat-value stat-value-amount">
-                  <NumberFlow
-                    value={unit === 'btc' ? summary.dangerBalance / 1e8 : summary.dangerBalance}
-                    format={unit === 'btc' ? { minimumFractionDigits: 8, maximumFractionDigits: 8 } : undefined}
-                  />
-                  <small>{unit === 'btc' ? 'BTC' : 'sat'}</small>
-                </span>
-                <span className="stat-sub">of {formatBtc(summary.totalBalance, unit)} found</span>
+                <span className="stat-sub">of {summary.scanned.toLocaleString('en-US')} checked</span>
               </div>
             </div>
 
@@ -182,6 +209,14 @@ export function App() {
         unit={unit}
       />
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <ServerDialog
+        open={serverOpen}
+        onOpenChange={setServerOpen}
+        onOpenSettings={() => {
+          setServerOpen(false);
+          setSettingsOpen(true);
+        }}
+      />
       <Toaster position="bottom-right" richColors closeButton theme={resolvedTheme} />
     </>
   );

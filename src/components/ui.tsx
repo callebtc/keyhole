@@ -114,7 +114,7 @@ export function CopyButton({
   const [done, setDone] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(t.current), []);
-  const I = done ? Icon.check : Icon[icon];
+  const Idle = Icon[icon];
   return (
     <button
       type="button"
@@ -137,7 +137,14 @@ export function CopyButton({
         }
       }}
     >
-      <I />
+      <span className="swap" data-on={done || undefined} aria-hidden>
+        <span>
+          <Idle />
+        </span>
+        <span>
+          <Icon.check />
+        </span>
+      </span>
       {text}
     </button>
   );
@@ -157,9 +164,9 @@ export function MiddleTruncate({ text, tail = 8, className = '' }: { text: strin
   );
 }
 
-const RISK_LABEL: Record<Risk, string> = {
+export const RISK_LABEL: Record<Risk, string> = {
   danger: 'In danger',
-  latent: 'Reused · funded',
+  latent: 'Reused, funded',
   reused: 'Reused',
   clean: 'Clean',
 };

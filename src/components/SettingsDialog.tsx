@@ -75,7 +75,7 @@ function Field({
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="settings-group">
       <h3 className="settings-group-title">{title}</h3>
@@ -121,20 +121,148 @@ function Preset({ on, title, sub, onClick }: { on: boolean; title: string; sub: 
   return (
     <button type="button" className="preset-card" data-on={on} aria-pressed={on} onClick={onClick} title={sub}>
       <span className="preset-title">{title}</span>
-      <span className="preset-sub mono">{sub}</span>
+      <span className="preset-sub">{sub}</span>
     </button>
+  );
+}
+
+/** Network and data source: shared by Settings and the focused Server dialog. */
+export function ConnectionGroup({ children }: { children?: ReactNode }) {
+  const st = useSettings();
+  const net = NETWORKS[st.network];
+  const ids = { url: useId(), server: useId() };
+  const electrum = st.electrum[st.network];
+  const setElectrum = (patch: Partial<typeof electrum>) =>
+    st.set({ electrum: { ...st.electrum, [st.network]: { ...electrum, ...patch } } });
+
+  return (
+    <Group title="Connection">
+      <Field
+        label="Network"
+        hint="Test networks use tpub / vpub keys and tb1 addresses."
+        control={<NetworkSelect value={st.network} onChange={(network) => st.set({ network })} />}
+      />
+
+      <Field
+        label="Data source"
+        hint={
+          st.backend === 'esplora'
+            ? 'A mempool.space or Esplora REST API ending in /api. Your own instance must allow browser requests (CORS).'
+            : HAS_ELECTRUM_BRIDGE
+              ? 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
+              : 'Browsers can’t open TCP sockets, so this hosted version only reaches servers with a wss:// address. Run Keyhole locally to use any host:port server.'
+        }
+        control={
+          <Segmented
+            label="Data source"
+            value={st.backend}
+            onChange={(backend) => st.set({ backend })}
+            options={[
+              { value: 'esplora', label: 'mempool / Esplora' },
+              { value: 'electrum', label: 'Electrum' },
+            ]}
+          />
+        }
+      >
+        {st.backend === 'esplora' ? (
+          <>
+            <input
+              id={ids.url}
+              className="text-input mono"
+              value={st.esploraUrl[st.network]}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              inputMode="url"
+              onChange={(e) => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: e.target.value } })}
+              aria-label="Esplora API URL"
+            />
+            <PresetGrid>
+              {net.esploraPresets.map((p) => (
+                <Preset
+                  key={p.url}
+                  on={st.esploraUrl[st.network] === p.url}
+                  title={p.label}
+                  sub={p.url.replace(/^https?:\/\//, '')}
+                  onClick={() => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: p.url } })}
+                />
+              ))}
+            </PresetGrid>
+          </>
+        ) : (
+          <>
+            <div className="input-group">
+              <input
+                id={ids.server}
+                className="text-input mono"
+                value={electrum.server}
+                spellCheck={false}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                placeholder={HAS_ELECTRUM_BRIDGE ? 'host:port or wss://host:port' : 'wss://host:port'}
+                onChange={(e) => setElectrum({ server: e.target.value })}
+                aria-label="Electrum server"
+              />
+              <Check
+                on={electrum.tls}
+                disabled={/^wss?:\/\//i.test(electrum.server)}
+                title="Use the server's SSL/TLS port (usually 50002)"
+                onChange={(tls) => setElectrum({ tls })}
+              >
+                TLS
+              </Check>
+            </div>
+            <PresetGrid>
+              {electrumPresetsFor(net).map((p) => (
+                <Preset
+                  key={p.server}
+                  on={electrum.server === p.server}
+                  title={p.note ?? p.server}
+                  sub={p.server}
+                  onClick={() => setElectrum({ server: p.server, tls: p.tls })}
+                />
+              ))}
+            </PresetGrid>
+          </>
+        )}
+      </Field>
+      {children}
+    </Group>
+  );
+}
+
+export function ConcurrencyField() {
+  const st = useSettings();
+  const id = useId();
+  return (
+    <Field
+      inline
+      label="Parallel requests"
+      htmlFor={id}
+      hint="Public servers rate-limit hard. Keep 2–3 for mempool.space; your own node can take 16+."
+      control={
+        <input
+          id={id}
+          className="number-input"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={32}
+          value={st.concurrency}
+          onChange={(e) => st.set({ concurrency: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })}
+        />
+      }
+    />
   );
 }
 
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const st = useSettings();
   const scanning = useScan((s) => s.phase === 'scanning' || s.phase === 'connecting');
-  const net = NETWORKS[st.network];
   const [gapDraft, setGapDraft] = useState<string | null>(null);
-  const ids = { url: useId(), server: useId(), gap: useId(), conc: useId() };
-  const electrum = st.electrum[st.network];
-  const setElectrum = (patch: Partial<typeof electrum>) =>
-    st.set({ electrum: { ...st.electrum, [st.network]: { ...electrum, ...patch } } });
+  const ids = { gap: useId() };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -154,94 +282,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </div>
 
           <div className="dialog-body settings">
-            <Group title="Connection">
-              <Field
-                label="Network"
-                hint="Test networks use tpub / vpub keys and tb1 addresses."
-                control={<NetworkSelect value={st.network} onChange={(network) => st.set({ network })} />}
-              />
-
-              <Field
-                label="Data source"
-                hint={
-                  st.backend === 'esplora'
-                    ? 'A mempool.space or Esplora REST API ending in /api. Your own instance must allow browser requests (CORS).'
-                    : HAS_ELECTRUM_BRIDGE
-                      ? 'host:port servers go through the bridge built into this app’s server, since browsers can’t open TCP sockets. wss:// URLs connect directly.'
-                      : 'Browsers can’t open TCP sockets, so this hosted version only reaches servers with a wss:// address. Run Keyhole locally to use any host:port server.'
-                }
-                control={
-                  <Segmented
-                    label="Data source"
-                    value={st.backend}
-                    onChange={(backend) => st.set({ backend })}
-                    options={[
-                      { value: 'esplora', label: 'mempool / Esplora' },
-                      { value: 'electrum', label: 'Electrum' },
-                    ]}
-                  />
-                }
-              >
-                {st.backend === 'esplora' ? (
-                  <>
-                    <input
-                      id={ids.url}
-                      className="text-input mono"
-                      value={st.esploraUrl[st.network]}
-                      spellCheck={false}
-                      autoComplete="off"
-                      onChange={(e) => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: e.target.value } })}
-                      aria-label="Esplora API URL"
-                    />
-                    <PresetGrid>
-                      {net.esploraPresets.map((p) => (
-                        <Preset
-                          key={p.url}
-                          on={st.esploraUrl[st.network] === p.url}
-                          title={p.label}
-                          sub={p.url.replace(/^https?:\/\//, '')}
-                          onClick={() => st.set({ esploraUrl: { ...st.esploraUrl, [st.network]: p.url } })}
-                        />
-                      ))}
-                    </PresetGrid>
-                  </>
-                ) : (
-                  <>
-                    <div className="input-group">
-                      <input
-                        id={ids.server}
-                        className="text-input mono"
-                        value={electrum.server}
-                        spellCheck={false}
-                        autoComplete="off"
-                        placeholder={HAS_ELECTRUM_BRIDGE ? 'host:port or wss://host:port' : 'wss://host:port'}
-                        onChange={(e) => setElectrum({ server: e.target.value })}
-                        aria-label="Electrum server"
-                      />
-                      <Check
-                        on={electrum.tls}
-                        disabled={/^wss?:\/\//i.test(electrum.server)}
-                        title="Use the server's SSL/TLS port (usually 50002)"
-                        onChange={(tls) => setElectrum({ tls })}
-                      >
-                        TLS
-                      </Check>
-                    </div>
-                    <PresetGrid>
-                      {electrumPresetsFor(net).map((p) => (
-                        <Preset
-                          key={p.server}
-                          on={electrum.server === p.server}
-                          title={p.note ?? p.server}
-                          sub={p.server}
-                          onClick={() => setElectrum({ server: p.server, tls: p.tls })}
-                        />
-                      ))}
-                    </PresetGrid>
-                  </>
-                )}
-              </Field>
-            </Group>
+            <ConnectionGroup />
 
             <Group title="Scan">
               <Field
@@ -267,24 +308,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 }
               />
 
-              <Field
-                inline
-                label="Parallel requests"
-                htmlFor={ids.conc}
-                hint="Public servers rate-limit hard. Keep 2–3 for mempool.space; your own node can take 16+."
-                control={
-                  <input
-                    id={ids.conc}
-                    className="number-input"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={32}
-                    value={st.concurrency}
-                    onChange={(e) => st.set({ concurrency: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })}
-                  />
-                }
-              />
+              <ConcurrencyField />
 
               <Field
                 label="Script types to derive"

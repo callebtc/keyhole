@@ -53,7 +53,7 @@ export function ContinuePanel() {
     <section>
       <div className="section-head">
         <h2>Keep scanning</h2>
-        <span className="faint" style={{ fontSize: 12.5 }}>
+        <span className="faint" style={{ fontSize: 13 }}>
           resumes where each path stopped — nothing is scanned twice
         </span>
       </div>
@@ -103,6 +103,9 @@ export function ContinuePanel() {
               <input
                 className="text-input mono"
                 placeholder="custom, e.g. 0/5/*"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addCustom()}
@@ -136,9 +139,9 @@ export function ContinuePanel() {
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span className="faint" style={{ fontSize: 12.5 }}>
+          <span className="faint" style={{ fontSize: 13 }}>
             {allPaths.length * allTypes.length} paths at gap {g}
-            {failed ? ' · retries stopped or failed paths' : ''}
+            {failed ? ', retries stopped or failed paths' : ''}
           </span>
           <button
             type="button"

@@ -62,7 +62,7 @@ export const NETWORKS: Record<NetworkId, NetworkDef> = {
       { server: 'fulcrum.sethforprivacy.com:50002', tls: true, note: 'Seth for Privacy (Fulcrum)' },
       { server: 'bitcoin.lu.ke:50002', tls: true, note: 'Luke (Fulcrum)' },
       { server: 'electrum.bitaroo.net:50002', tls: true, note: 'Bitaroo' },
-      { server: 'wss://blackie.c3-soft.com:57004', tls: true, note: 'c3-soft · WebSocket, no bridge' },
+      { server: 'wss://blackie.c3-soft.com:57004', tls: true, note: 'c3-soft, WebSocket, no bridge' },
       { server: '127.0.0.1:50001', tls: false, note: 'Your own node' },
     ],
     coinType: 0,

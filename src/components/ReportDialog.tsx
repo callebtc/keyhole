@@ -102,7 +102,7 @@ export function ReportDialog({
                   <thead>
                     <tr>
                       <th>Status</th>
-                      <th>Type · path</th>
+                      <th>Type, path</th>
                       <th>Address</th>
                       <th className="r">Received</th>
                       <th className="r">Balance</th>
@@ -183,7 +183,7 @@ export function ReportDialog({
                     {SCRIPT_TYPES[b.spec.scriptType].short} <span className="mono">{templateOf(b.spec.prefix)}</span>{' '}
                     {b.scanned}
                     {b.used ? ` (${b.used} used)` : ''}
-                    {b.status === 'error' ? ' · failed' : b.status === 'stopped' ? ' · stopped' : ''}
+                    {b.status === 'error' ? ', failed' : b.status === 'stopped' ? ', stopped' : ''}
                   </span>
                 ))}
               </div>

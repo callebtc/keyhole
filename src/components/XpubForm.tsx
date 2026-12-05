@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { NETWORKS } from '../lib/networks';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
-import { describeOrigin } from '../lib/xpub';
+import { describeOrigin, multisigTypesFor } from '../lib/xpub';
 import { detectSecret, SECRET_LABEL, type SecretKind } from '../lib/secrets';
 import { startScan, useScan, validateXpub } from '../state/scan';
 import { useSettings } from '../state/settings';
@@ -22,7 +22,6 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
   /** Set when a recovery phrase or private key was pasted or typed; the text itself is never kept. */
   const [blocked, setBlocked] = useState<SecretKind | null>(null);
   const network = useSettings((s) => s.network);
-  const backend = useSettings((s) => s.backend);
   const setSettings = useSettings((s) => s.set);
   const phase = useScan((s) => s.phase);
   const busy = phase === 'scanning' || phase === 'connecting';
@@ -59,17 +58,17 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
     else scan();
   };
 
-  const facts: { label?: string; value: string; mono?: boolean; title?: string }[] = !x
+  const facts: { label: string; value: string; mono?: boolean; title?: string }[] = !x
     ? []
     : x.kind === 'multi'
       ? [
-          { value: `${x.threshold} of ${x.cosigners.length} multisig, ${x.family === 'main' ? 'mainnet' : 'test network'}` },
+          { label: 'wallet', value: `${x.threshold} of ${x.cosigners.length} multisig, ${x.family === 'main' ? 'mainnet' : 'test network'}` },
           x.scriptType
             ? { label: 'type', value: SCRIPT_TYPES[x.scriptType].label }
             : {
                 label: 'type',
                 value: 'not stated',
-                title: 'Only the keys and threshold were given, so all three multisig address types will be scanned.',
+                title: `Only the keys and threshold were given, so ${multisigTypesFor(x.cosigners.length).length === 3 ? 'all three' : 'both'} multisig address types that fit ${x.cosigners.length} keys will be scanned.`,
               },
           {
             label: 'cosigners',
@@ -85,7 +84,7 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
             : [{ label: 'key order', value: 'fixed', title: 'multi() keeps keys in the order listed instead of sorting them.' }]),
         ]
       : [
-        { value: `${x.prefix} · ${x.family === 'main' ? 'mainnet' : 'test network'}` },
+        { label: 'key', value: `${x.prefix}, ${x.family === 'main' ? 'mainnet' : 'test network'}` },
         { label: 'origin', value: describeOrigin(x, net.coinType), mono: true },
         { label: 'fingerprint', value: x.fingerprint, mono: true },
         ...(x.hint ? [{ label: 'prefix suggests', value: SCRIPT_TYPES[x.hint].label }] : []),
@@ -155,7 +154,6 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
           )}
           <button type="submit" className="btn btn-primary xpub-go" disabled={!x || mismatch || busy}>
             <span>{busy ? 'Scanning…' : 'Scan'}</span>
-            {!busy && <Icon.arrow />}
           </button>
         </div>
 
@@ -163,14 +161,14 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
           <div className="xpub-meta" aria-live="polite">
             {parsed?.error && !blocked && <span className="input-error">{parsed.error}</span>}
             {x && !mismatch && (
-              <span className="facts">
+              <dl className="facts">
                 {facts.map((f) => (
-                  <span key={f.value + (f.label ?? '')} title={f.title}>
-                    {f.label && <>{f.label} </>}
-                    <b className={f.mono ? 'mono' : undefined}>{f.value}</b>
-                  </span>
+                  <div key={f.label} title={f.title}>
+                    <dt>{f.label}</dt>
+                    <dd className={f.mono ? 'mono' : undefined}>{f.value}</dd>
+                  </div>
                 ))}
-              </span>
+              </dl>
             )}
             {x && mismatch && (
               <span className="input-warn">
@@ -205,15 +203,6 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
             )}
             {!input && !blocked && (
               <span className="xpub-links">
-                <button
-                  type="button"
-                  className="link-quiet"
-                  onClick={onOpenSettings}
-                  title="Change network and data source"
-                >
-                  <span className="dot" data-test={net.isTest} />
-                  {net.label} · {backend === 'esplora' ? 'mempool / Esplora' : 'Electrum'}
-                </button>
                 <button
                   type="button"
                   className="link-quiet"
