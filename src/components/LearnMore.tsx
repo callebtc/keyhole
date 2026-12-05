@@ -19,7 +19,7 @@ const LABELS: { risk: Risk; label: string; text: string }[] = [
   { risk: 'danger', label: 'In danger', text: 'Still funded, and its public key is already on-chain.' },
   {
     risk: 'latent',
-    label: 'Reused · funded',
+    label: 'Reused, funded',
     text: 'Received more than once and still funded. The next spend reveals the key for whatever stays behind.',
   },
   { risk: 'reused', label: 'Reused', text: 'Received more than once, now empty. Nothing at risk, but it links payments together.' },
@@ -54,47 +54,53 @@ export function LearnMore() {
               </p>
             </div>
 
-            <div className="learn-cols">
-              <div>
-                <h4 className="learn-label">When a public key becomes visible</h4>
-                <dl className="learn-dl">
-                  {EXPOSURE.map((e) => (
-                    <div key={e.when}>
-                      <dt>{e.when}</dt>
-                      <dd>
-                        <span className="learn-types">{e.types}</span>
-                        {e.text}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+            <section className="learn-sec">
+              <h4 className="learn-label">When a public key becomes visible</h4>
+              <dl className="learn-dl">
+                {EXPOSURE.map((e) => (
+                  <div key={e.when}>
+                    <dt>{e.when}</dt>
+                    <dd>
+                      <span className="learn-types">{e.types}</span>
+                      {e.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <section className="learn-sec">
+              <h4 className="learn-label">What the results mean</h4>
+              <dl className="learn-dl">
+                {LABELS.map((l) => (
+                  <div key={l.risk}>
+                    <dt>
+                      <span className="badge" data-risk={l.risk}>
+                        {l.label}
+                      </span>
+                    </dt>
+                    <dd>{l.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <dl className="learn-dl learn-notes">
+              <div data-lead>
+                <dt>What to do</dt>
+                <dd>
+                  Move coins off exposed addresses to a fresh address that has never been spent from, and use a new address
+                  for every payment. Reusing addresses also tells everyone which payments belong together.
+                </dd>
               </div>
               <div>
-                <h4 className="learn-label">What the results mean</h4>
-                <dl className="learn-dl">
-                  {LABELS.map((l) => (
-                    <div key={l.risk}>
-                      <dt>
-                        <span className="badge" data-risk={l.risk}>
-                          {l.label}
-                        </span>
-                      </dt>
-                      <dd>{l.text}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <dt>Privacy</dt>
+                <dd>
+                  Each address is looked up on the server you choose, which can link them together and to your IP address.
+                  Use a VPN or Tor, or your own mempool or Electrum server, for full privacy.
+                </dd>
               </div>
-            </div>
-
-            <p className="learn-foot">
-              <b>What to do:</b> move coins off exposed addresses to a fresh address that has never been spent from, and
-              use a new address for every payment. Reusing addresses also tells everyone which payments belong together.
-            </p>
-
-            <p className="learn-foot">
-              <b>Privacy:</b> each address is looked up on the server you choose, which can link them together and to your
-              IP address. Use a VPN or Tor, or your own mempool or Electrum server, for full privacy.
-            </p>
+            </dl>
           </div>
         </div>
       </div>

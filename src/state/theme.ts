@@ -34,6 +34,8 @@ export const useTheme = create<ThemeState>(() => {
 
 function apply({ pref, resolved }: ThemeState) {
   document.documentElement.dataset.theme = resolved;
+  // The phone's status bar and browser chrome follow the page background (index.html sets it before first paint).
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0b0b0b' : '#f4f3f1');
   useTheme.setState({ pref, resolved });
 }
 

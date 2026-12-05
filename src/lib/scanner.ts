@@ -1,6 +1,6 @@
 import type { Backend, AddressStats } from './backends/types';
 import { isAbort } from './backends/limiter';
-import type { DerivedAddress, Deriver } from './derive';
+import type { AddressDeriver, DerivedAddress } from './derive';
 import type { ScriptType } from './scriptTypes';
 
 export interface BranchSpec {
@@ -76,7 +76,7 @@ const BATCH = 10;
  */
 export async function scanBranches(
   branches: BranchState[],
-  deriver: Deriver,
+  deriver: AddressDeriver,
   backend: Backend,
   gap: number,
   hooks: ScanHooks,

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import NumberFlow from '@number-flow/react';
+import { toast } from 'sonner';
 import { NETWORKS } from '../lib/networks';
 import { templateOf } from '../lib/scanner';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
 import { duration } from '../lib/format';
 import { stopScan, useScan } from '../state/scan';
 import { Icon } from './ui';
+
+const THROTTLE_TOAST = 'rate-limited';
 
 const PHASE_TEXT = {
   idle: '',
@@ -41,12 +43,23 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
   const backendLabel = useScan((s) => s.backendLabel);
   const throttledAt = useScan((s) => s.throttledAt);
   const elapsed = useElapsed();
-  const [showPaths, setShowPaths] = useState(true);
+  const [showPaths, setShowPaths] = useState(false);
 
   const list = order.map((id) => branches[id]);
   const scanned = list.reduce((n, b) => n + b.scanned, 0);
   const active = phase === 'scanning' || phase === 'connecting';
   const throttled = active && throttledAt != null && Date.now() - throttledAt < 8000;
+
+  // Shown as a toast, not inline: it comes and goes during a scan and would push the results down each time.
+  useEffect(() => {
+    if (!throttled) return;
+    toast.warning('The server is rate limiting requests — slowing down and retrying automatically.', {
+      id: THROTTLE_TOAST,
+      description: 'Lower “Parallel requests” in settings or use your own server to go faster.',
+      duration: Infinity,
+    });
+    return () => void toast.dismiss(THROTTLE_TOAST);
+  }, [throttled]);
 
   return (
     <div className="progress-card">
@@ -58,13 +71,13 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
         <div className="progress-stats num">
           <span>
             <b>
-              <NumberFlow value={scanned} />
+              {scanned.toLocaleString('en-US')}
             </b>{' '}
             checked
           </span>
           <span>
             <b>
-              <NumberFlow value={found} />
+              {found.toLocaleString('en-US')}
             </b>{' '}
             with activity
           </span>
@@ -87,16 +100,10 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
       </div>
 
       <div className="progress-meta faint" title={`${queries} requests`}>
-        {NETWORKS[network].label} · {backendLabel}
-        {tip ? ` · block ${tip.toLocaleString('en-US')}` : ''}
+        {NETWORKS[network].label}, {backendLabel}
+        {tip ? `, block ${tip.toLocaleString('en-US')}` : ''}
       </div>
 
-      {throttled && (
-        <div className="notice" data-tone="warn">
-          <Icon.alert /> The server is rate limiting requests — slowing down and retrying automatically. Lower
-          “Parallel requests” in settings or use your own server to go faster.
-        </div>
-      )}
       {error && (
         <div className="notice" data-tone="danger">
           <Icon.alert /> {error}
@@ -111,10 +118,10 @@ export function ScanProgress({ onReport }: { onReport: () => void }) {
               <div className="branch" key={b.id}>
                 <span className="branch-name">
                   <b>{SCRIPT_TYPES[b.spec.scriptType].short}</b>
-                  <span className="mono faint">{templateOf(b.spec.prefix)}</span>
+                  <span className="faint">{templateOf(b.spec.prefix)}</span>
                 </span>
                 <span className="num faint">
-                  {b.used > 0 ? <span style={{ color: 'var(--text)' }}>{b.used} used · </span> : null}
+                  {b.used > 0 ? <span style={{ color: 'var(--text)' }}>{b.used} used, </span> : null}
                   {b.scanned}
                 </span>
                 <div className="bar" data-status={b.status} title={`${b.unusedRun}/${gap} unused in a row`}>

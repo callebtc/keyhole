@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { parseTemplate, templateOf } from '../lib/scanner';
 import { SCRIPT_ORDER, SCRIPT_TYPES, type ScriptType } from '../lib/scriptTypes';
+import { multisigTypesFor } from '../lib/xpub';
 import { continueScan, useScan } from '../state/scan';
 import { clampGap, MAX_GAP } from '../state/settings';
 import { Check } from './ui';
@@ -21,6 +22,8 @@ export function ContinuePanel() {
   const branches = useScan((s) => s.branches);
   const order = useScan((s) => s.branchOrder);
   const gap = useScan((s) => s.gap);
+  const cosigners = useScan((s) => (s.xpub?.kind === 'multi' ? s.xpub.cosigners.length : 0));
+  const typeOrder: ScriptType[] = cosigners ? multisigTypesFor(cosigners) : SCRIPT_ORDER;
 
   const scannedPaths = useMemo(() => new Set(order.map((id) => templateOf(branches[id].spec.prefix))), [order, branches]);
   const scannedTypes = useMemo(() => new Set(order.map((id) => branches[id].spec.scriptType)), [order, branches]);
@@ -31,7 +34,7 @@ export function ContinuePanel() {
   const [custom, setCustom] = useState('');
 
   const allPaths = [...scannedPaths, ...paths.filter((p) => !scannedPaths.has(p))];
-  const allTypes = SCRIPT_ORDER.filter((t) => scannedTypes.has(t) || types.includes(t));
+  const allTypes = typeOrder.filter((t) => scannedTypes.has(t) || types.includes(t));
   const failed = order.some((id) => branches[id].status === 'error' || branches[id].status === 'stopped');
   const g = clampGap(Number(newGap));
   const willDoSomething = g > gap || paths.length > 0 || types.length > 0 || failed;
@@ -50,7 +53,7 @@ export function ContinuePanel() {
     <section>
       <div className="section-head">
         <h2>Keep scanning</h2>
-        <span className="faint" style={{ fontSize: 12.5 }}>
+        <span className="faint" style={{ fontSize: 13 }}>
           resumes where each path stopped — nothing is scanned twice
         </span>
       </div>
@@ -100,6 +103,9 @@ export function ContinuePanel() {
               <input
                 className="text-input mono"
                 placeholder="custom, e.g. 0/5/*"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addCustom()}
@@ -115,7 +121,7 @@ export function ContinuePanel() {
           <div>
             <span className="field-label">Script types</span>
             <div className="checks">
-              {SCRIPT_ORDER.map((t) => {
+              {typeOrder.map((t) => {
                 const done = scannedTypes.has(t);
                 return (
                   <Check
@@ -133,9 +139,9 @@ export function ContinuePanel() {
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span className="faint" style={{ fontSize: 12.5 }}>
+          <span className="faint" style={{ fontSize: 13 }}>
             {allPaths.length * allTypes.length} paths at gap {g}
-            {failed ? ' · retries stopped or failed paths' : ''}
+            {failed ? ', retries stopped or failed paths' : ''}
           </span>
           <button
             type="button"
