@@ -51,7 +51,8 @@ Keyhole is a client-side React app. It derives addresses from an extended public
 their history on a mempool/Esplora REST API or an Electrum server, to find reused addresses and
 funded addresses whose public key is already on-chain.
 
-- `src/lib/xpub.ts`: parses xpub/ypub/zpub/tpub/… (SLIP-132) and descriptors; rejects private keys
+- `src/lib/xpub.ts`: parses xpub/ypub/zpub/tpub/… (SLIP-132), single-key and multisig descriptors,
+  and multisig key lists; rejects private keys
 - `src/lib/derive.ts`: address, script and script-hash derivation for every script type
 - `src/lib/backends/`: `esplora.ts` (REST, adaptive concurrency and backoff), `electrum.ts`
   (JSON-RPC over WebSocket), `limiter.ts`

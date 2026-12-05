@@ -4,6 +4,7 @@ import { NETWORKS } from '../lib/networks';
 import { download, toCSV, toJSON, toMarkdown, verdict, type ReportInput } from '../lib/report';
 import { templateOf } from '../lib/scanner';
 import { SCRIPT_TYPES } from '../lib/scriptTypes';
+import { multisigLabel } from '../lib/xpub';
 import { CopyButton, Icon, MiddleTruncate, RiskBadge } from './ui';
 
 export function ReportDialog({
@@ -22,7 +23,8 @@ export function ReportDialog({
   const v = verdict(s);
   const flagged = input.rows.filter((r) => r.analysis.risk !== 'clean');
   const stamp = new Date(input.finishedAt ?? Date.now()).toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  const base = `reuse-report-${input.xpub.fingerprint}-${stamp}`;
+  const x = input.xpub;
+  const base = `reuse-report-${x.kind === 'multi' ? `${x.threshold}of${x.cosigners.length}-` : ''}${x.fingerprint}-${stamp}`;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -33,9 +35,16 @@ export function ReportDialog({
             <div>
               <Dialog.Title className="dialog-title">Scan report</Dialog.Title>
               <Dialog.Description className="dialog-desc meta-line">
-                <span>
-                  {input.xpub.prefix} · fingerprint <span className="mono">{input.xpub.fingerprint}</span>
-                </span>
+                {x.kind === 'multi' ? (
+                  <span>
+                    {multisigLabel(x)}, cosigners{' '}
+                    <span className="mono">{x.cosigners.map((c) => c.fingerprint).join(', ')}</span>
+                  </span>
+                ) : (
+                  <span>
+                    {x.prefix}, fingerprint <span className="mono">{x.fingerprint}</span>
+                  </span>
+                )}
                 <span>{NETWORKS[input.network].label}</span>
                 <span>{input.backendLabel}</span>
                 <span>gap {input.gap}</span>
@@ -117,8 +126,8 @@ export function ReportDialog({
                         <td className="r">
                           {r.analysis.keyRevealed && (
                             <CopyButton
-                              value={r.scriptType === 'p2tr' ? r.taprootOutputKey! : r.publicKey}
-                              label="Copy public key"
+                              value={r.scriptType === 'p2tr' ? r.taprootOutputKey! : (r.publicKeys?.join('\n') ?? r.publicKey)}
+                              label={r.publicKeys ? 'Copy public keys' : 'Copy public key'}
                               icon="key"
                             />
                           )}

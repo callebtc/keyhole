@@ -32,6 +32,9 @@ export function analyze(a: DerivedAddress, s: AddressStats, opts: AnalysisOption
   const keyRevealed = outputExposed || spendExposed;
   const revealedBy = outputExposed ? 'output' : spendExposed ? 'spend' : null;
   const funded = s.balance > 0;
+  // A multisig spend reveals every cosigner key at once.
+  const key = def.multisig ? 'public keys' : 'public key';
+  const it = def.multisig ? 'them' : 'it';
 
   let risk: Risk;
   let headline: string;
@@ -39,16 +42,16 @@ export function analyze(a: DerivedAddress, s: AddressStats, opts: AnalysisOption
 
   if (keyRevealed && funded) {
     risk = 'danger';
-    headline = revealedBy === 'output' ? `Funded ${def.short} output — key public` : 'Funds behind a revealed public key';
+    headline = revealedBy === 'output' ? `Funded ${def.short} output — key public` : `Funds behind ${def.multisig ? 'revealed public keys' : 'a revealed public key'}`;
     detail =
       revealedBy === 'output'
         ? `${def.short} puts the public key directly in the output, so anyone can see it while these coins remain. Move them to a fresh hashed address.`
-        : `This address has already been spent from, which published its public key, and it still holds coins. Move the remaining balance to a fresh address.`;
+        : `This address has already been spent from, which published its ${key}, and it still holds coins. Move the remaining balance to a fresh address.`;
   } else if (reused && funded) {
     risk = 'latent';
     headline = 'Reused and still funded';
     detail =
-      'The address received several payments and still holds coins. The public key is not on-chain yet, but the first spend will reveal it while other coins remain unless you spend them all together.';
+      `The address received several payments and still holds coins. The ${key} ${def.multisig ? 'are' : 'is'} not on-chain yet, but the first spend will reveal ${it} while other coins remain unless you spend them all together.`;
   } else if (reused) {
     risk = 'reused';
     headline = 'Reused address';
@@ -57,8 +60,8 @@ export function analyze(a: DerivedAddress, s: AddressStats, opts: AnalysisOption
     risk = 'clean';
     headline = funded ? 'Single use, unspent' : 'Single use';
     detail = funded
-      ? 'Received once and not spent yet — the public key is still hidden behind a hash.'
-      : 'Received once and spent — no coins left behind the revealed key.';
+      ? `Received once and not spent yet — the ${key} ${def.multisig ? 'are' : 'is'} still hidden behind a hash.`
+      : `Received once and spent — no coins left behind the revealed ${def.multisig ? 'keys' : 'key'}.`;
   }
 
   return { reused, keyRevealed, revealedBy, risk, headline, detail };
