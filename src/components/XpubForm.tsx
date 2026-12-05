@@ -59,8 +59,32 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
     else scan();
   };
 
-  const facts: { label?: string; value: string; mono?: boolean; title?: string }[] = x
-    ? [
+  const facts: { label?: string; value: string; mono?: boolean; title?: string }[] = !x
+    ? []
+    : x.kind === 'multi'
+      ? [
+          { value: `${x.threshold} of ${x.cosigners.length} multisig, ${x.family === 'main' ? 'mainnet' : 'test network'}` },
+          x.scriptType
+            ? { label: 'type', value: SCRIPT_TYPES[x.scriptType].label }
+            : {
+                label: 'type',
+                value: 'not stated',
+                title: 'Only the keys and threshold were given, so all three multisig address types will be scanned.',
+              },
+          {
+            label: 'cosigners',
+            value: x.cosigners.map((c) => c.fingerprint).join(', '),
+            mono: true,
+            title: x.cosigners.map((c) => `${c.fingerprint}: ${c.prefix}${c.originPath ? ` at ${c.originPath}` : ''}`).join('\n'),
+          },
+          ...(x.paths.length && x.paths.join() !== '0/*,1/*'
+            ? [{ label: 'paths', value: x.paths.join(', '), mono: true, title: 'Taken from the descriptor, scanned along with your default paths.' }]
+            : []),
+          ...(x.sorted
+            ? []
+            : [{ label: 'key order', value: 'fixed', title: 'multi() keeps keys in the order listed instead of sorting them.' }]),
+        ]
+      : [
         { value: `${x.prefix} · ${x.family === 'main' ? 'mainnet' : 'test network'}` },
         { label: 'origin', value: describeOrigin(x, net.coinType), mono: true },
         { label: 'fingerprint', value: x.fingerprint, mono: true },
@@ -74,8 +98,7 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
               },
             ]
           : []),
-      ]
-    : [];
+      ];
 
   return (
     <>
@@ -105,12 +128,23 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
             enterKeyHint="go"
             onChange={(e) => changeInput(e.target.value)}
             onPaste={(e) => {
+              const text = e.clipboardData.getData('text');
               // Stop a secret before it ever lands in the field.
-              const secret = detectSecret(e.clipboardData.getData('text'));
+              const secret = detectSecret(text);
               if (secret) {
                 e.preventDefault();
                 setInput('');
                 setBlocked(secret);
+                return;
+              }
+              // A multisig config or descriptor file spans several lines. A single-line field would drop the
+              // line breaks and glue keys to the next line's label, so keep them apart with spaces.
+              if (/[\r\n]/.test(text)) {
+                e.preventDefault();
+                const el = e.currentTarget;
+                const start = el.selectionStart ?? el.value.length;
+                const end = el.selectionEnd ?? start;
+                changeInput(el.value.slice(0, start) + text.trim().replace(/\s*[\r\n]+\s*/g, ' ') + el.value.slice(end));
               }
             }}
           />

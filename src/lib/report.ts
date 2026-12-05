@@ -4,7 +4,7 @@ import { NETWORKS, type NetworkId } from './networks';
 import type { BranchState, FoundAddress } from './scanner';
 import { templateOf } from './scanner';
 import { SCRIPT_TYPES, type ScriptType } from './scriptTypes';
-import type { ParsedXpub } from './xpub';
+import { multisigLabel, type ParsedWallet } from './xpub';
 
 export interface Row extends FoundAddress {
   analysis: Analysis;
@@ -71,7 +71,7 @@ export function summarize(rows: Row[], branches: BranchState[]): Summary {
 }
 
 export interface ReportInput {
-  xpub: ParsedXpub;
+  xpub: ParsedWallet;
   network: NetworkId;
   backendLabel: string;
   gap: number;
@@ -125,7 +125,12 @@ export function toMarkdown(i: ReportInput): string {
   L.push(`# Address reuse report`, '');
   L.push(`**${v.title}.** ${v.body}`, '');
   L.push(`| | |`, `|---|---|`);
-  L.push(`| Key | \`${i.xpub.prefix}…${i.xpub.key.slice(-8)}\` (fingerprint ${i.xpub.fingerprint}) |`);
+  if (i.xpub.kind === 'multi') {
+    const fps = i.xpub.cosigners.map((c) => `\`${c.fingerprint}\``).join(', ');
+    L.push(`| Wallet | ${multisigLabel(i.xpub)}${i.xpub.sorted ? '' : ', keys in fixed order'}, cosigners ${fps} |`);
+  } else {
+    L.push(`| Key | \`${i.xpub.prefix}…${i.xpub.key.slice(-8)}\` (fingerprint ${i.xpub.fingerprint}) |`);
+  }
   L.push(`| Network | ${net.label} |`);
   L.push(`| Backend | ${i.backendLabel} |`);
   L.push(`| Gap limit | ${i.gap} |`);
@@ -163,7 +168,7 @@ export function toMarkdown(i: ReportInput): string {
 export function toCSV(rows: Row[]): string {
   const head = [
     'status', 'script_type', 'path', 'address', 'tx_count', 'received_count', 'spent_count',
-    'received_sats', 'balance_sats', 'key_revealed', 'revealed_by', 'public_key', 'taproot_output_key',
+    'received_sats', 'balance_sats', 'key_revealed', 'revealed_by', 'public_key', 'taproot_output_key', 'multisig_script',
   ];
   const esc = (v: unknown) => {
     const s = String(v ?? '');
@@ -173,7 +178,7 @@ export function toCSV(rows: Row[]): string {
     [
       r.analysis.risk, r.scriptType, r.path, r.address, r.stats.txCount, r.stats.fundedTxoCount,
       r.stats.spentTxoCount, r.stats.fundedSum, r.stats.balance, r.analysis.keyRevealed,
-      r.analysis.revealedBy ?? '', r.publicKey, r.taprootOutputKey ?? '',
+      r.analysis.revealedBy ?? '', r.publicKey, r.taprootOutputKey ?? '', r.script ?? '',
     ].map(esc).join(','),
   );
   return [head.join(','), ...lines].join('\n');
@@ -186,7 +191,17 @@ export function toJSON(i: ReportInput): string {
       network: i.network,
       backend: i.backendLabel,
       gap: i.gap,
-      key: { prefix: i.xpub.prefix, fingerprint: i.xpub.fingerprint, origin: i.xpub.originPath },
+      key:
+        i.xpub.kind === 'multi'
+          ? {
+              multisig: {
+                threshold: i.xpub.threshold,
+                sorted: i.xpub.sorted,
+                scriptType: i.xpub.scriptType,
+                cosigners: i.xpub.cosigners.map((c) => ({ prefix: c.prefix, fingerprint: c.fingerprint, origin: c.originPath })),
+              },
+            }
+          : { prefix: i.xpub.prefix, fingerprint: i.xpub.fingerprint, origin: i.xpub.originPath },
       verdict: verdict(i.summary),
       summary: i.summary,
       branches: i.branches.map((b) => ({ ...b, path: templateOf(b.spec.prefix) })),
@@ -198,7 +213,9 @@ export function toJSON(i: ReportInput): string {
         stats: r.stats,
         keyRevealed: r.analysis.keyRevealed,
         revealedBy: r.analysis.revealedBy,
-        publicKey: r.publicKey,
+        publicKey: r.publicKeys ? undefined : r.publicKey,
+        publicKeys: r.publicKeys,
+        script: r.script,
         taprootOutputKey: r.taprootOutputKey,
       })),
     },
