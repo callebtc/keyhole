@@ -47,8 +47,8 @@ can export it as Markdown, CSV or JSON.
 - **Networks:** Mainnet, Testnet3, Testnet4, Signet, Mutinynet, Regtest. Every scan checks the
   server's genesis block, so a server on the wrong network is reported instead of looking like an
   empty wallet.
-- **Backends:** mempool.space / Esplora REST, or Electrum (see below). Lookups go by script hash,
-  so bare P2PK outputs are found too.
+- **Backends:** mempool.space / Esplora REST, Electrum, or Blockbook (see below). Lookups match the
+  exact output script, so bare P2PK outputs are found too.
 
 ## Privacy
 
@@ -83,6 +83,13 @@ Public Electrum servers that were checked to work when running locally:
 | Testnet4 | `mempool.space:40002` |
 | Signet | `mempool.space:60602` |
 | Mutinynet | `electrum.mutinynet.com:50002` |
+
+**Blockbook.** The indexer behind Trezor Suite: Trezor's public servers (`https://btc1.trezor.io` for
+mainnet, `https://tbtc1.trezor.io` for Testnet3, `https://tbtc4.trezor.io` for Testnet4) or your own
+instance. Keyhole talks to its WebSocket API, which needs no CORS headers, so it works on the hosted
+site too. Blockbook lists bare P2PK outputs under the P2PKH address of the same key; Keyhole looks them
+up together and tells them apart by their output scripts. For an address with more than 50
+transactions, amounts come from the server's totals and output counts are lower bounds.
 
 ## Run it yourself
 

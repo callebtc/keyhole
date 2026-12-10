@@ -178,7 +178,7 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
                   title="Change network and data source"
                 >
                   <span className="dot" data-test={net.isTest} />
-                  {net.label} · {backend === 'esplora' ? 'mempool / Esplora' : 'Electrum'}
+                  {net.label} · {backend === 'esplora' ? 'mempool / Esplora' : backend === 'electrum' ? 'Electrum' : 'Blockbook'}
                 </button>
                 <button
                   type="button"

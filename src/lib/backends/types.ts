@@ -24,7 +24,7 @@ export interface HistoryItem {
 }
 
 export interface Backend {
-  readonly kind: 'esplora' | 'electrum';
+  readonly kind: 'esplora' | 'electrum' | 'blockbook';
   readonly label: string;
   /** connect / sanity-check the backend; resolves with the current tip height */
   init(signal: AbortSignal): Promise<number>;

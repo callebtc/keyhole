@@ -1,5 +1,5 @@
 /**
- * Live end-to-end scan on every network with both backends.
+ * Live end-to-end scan on every network with every backend.
  * Run with: LIVE=1 npx vitest run test/scan.live.test.ts
  */
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
@@ -11,6 +11,7 @@ import { NETWORKS, type NetworkId } from '../src/lib/networks';
 import { parseXpub } from '../src/lib/xpub';
 import { EsploraBackend } from '../src/lib/backends/esplora';
 import { ElectrumBackend } from '../src/lib/backends/electrum';
+import { BlockbookBackend } from '../src/lib/backends/blockbook';
 import { newBranch, scanBranches, type FoundAddress } from '../src/lib/scanner';
 import { analyzeAll, summarize } from '../src/lib/report';
 import type { Backend } from '../src/lib/backends/types';
@@ -31,7 +32,8 @@ beforeAll(async () => {
   (globalThis as any).location = { protocol: 'http:', host: `127.0.0.1:${port}` };
   (globalThis as any).WebSocket = class extends WS {
     constructor(url: string) {
-      super(url, { origin: `http://127.0.0.1:${port}` });
+      // the proxy in front of public Blockbook servers refuses WebSockets without a User-Agent
+      super(url, { origin: `http://127.0.0.1:${port}`, headers: { 'User-Agent': 'keyhole-live-test' } });
     }
   };
 });
@@ -65,6 +67,7 @@ const T = 300_000;
 describe.skipIf(!LIVE)('live scans', () => {
   const el = (n: NetworkId, server = NETWORKS[n].electrumPresets[0]) => new ElectrumBackend(server, 4);
   const es = (url: string) => new EsploraBackend(url, 3);
+  const bb = (n: NetworkId, url = NETWORKS[n].blockbookPresets[0].url) => new BlockbookBackend(url, NETWORKS[n].btc, 2);
 
   it('mainnet electrum', () => scan('mainnet', ZPUB, el('mainnet')), T);
   it('testnet3 electrum vs esplora agree', async () => {
@@ -86,6 +89,20 @@ describe.skipIf(!LIVE)('live scans', () => {
     const a = await scan('signet', VPUB, el('signet'));
     const b = await scan('signet', VPUB, es('https://blockstream.info/signet/api'));
     expect(a.used).toBe(b.used);
+  }, T);
+  it('mainnet blockbook vs electrum agree', async () => {
+    const a = await scan('mainnet', ZPUB, bb('mainnet', process.env.BB_MAIN));
+    const b = await scan('mainnet', ZPUB, el('mainnet'));
+    expect(a.used).toBe(b.used);
+    expect(a.reused).toBe(b.reused);
+    expect(a.danger).toBe(b.danger);
+    expect(a.totalBalance).toBe(b.totalBalance);
+  }, T);
+  it('testnet4 blockbook vs electrum agree', async () => {
+    const a = await scan('testnet4', VPUB, bb('testnet4'));
+    const b = await scan('testnet4', VPUB, el('testnet4'));
+    expect(a.used).toBe(b.used);
+    expect(a.totalBalance).toBe(b.totalBalance);
   }, T);
   it('mutinynet electrum vs esplora', async () => {
     const a = await scan('mutinynet', VPUB, el('mutinynet'));

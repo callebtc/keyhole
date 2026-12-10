@@ -6,6 +6,7 @@ import { parseXpub, type ParsedXpub } from '../lib/xpub';
 import type { Backend } from '../lib/backends/types';
 import { EsploraBackend } from '../lib/backends/esplora';
 import { ElectrumBackend } from '../lib/backends/electrum';
+import { BlockbookBackend } from '../lib/backends/blockbook';
 import { isAbort } from '../lib/backends/limiter';
 import {
   branchId,
@@ -74,6 +75,7 @@ let deriver: Deriver | null = null;
 
 function makeBackend(s: Settings, network: NetworkId): Backend {
   if (s.backend === 'electrum') return new ElectrumBackend(s.electrum[network], s.concurrency);
+  if (s.backend === 'blockbook') return new BlockbookBackend(s.blockbookUrl[network], NETWORKS[network].btc, s.concurrency);
   return new EsploraBackend(s.esploraUrl[network], s.concurrency, () =>
     useScan.setState({ throttledAt: Date.now() }),
   );

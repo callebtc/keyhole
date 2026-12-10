@@ -1527,7 +1527,7 @@ a {
 .segmented {
   display: inline-grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: auto;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 3px;
@@ -2110,6 +2110,14 @@ a {
   }
   .field:not([data-inline]) .field-control > * {
     width: 100%;
+  }
+  .field:not([data-inline]) .segmented {
+    grid-auto-columns: minmax(0, auto);
+  }
+  .field:not([data-inline]) .segmented button {
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .topbar-actions .net-pill {
     display: none;
