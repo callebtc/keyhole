@@ -38,6 +38,11 @@ can export it as Markdown, CSV or JSON.
 
 - **Keys:** xpub, ypub, zpub, tpub, upub, vpub (SLIP-132), and single-key descriptors with key origin
   such as `wpkh([fp/84h/0h/0h]xpub…/0/*)`. Private keys are rejected.
+- **Multisig:** `wsh(sortedmulti(…))`, `sh(wsh(…))` and `sh(multi(…))` descriptors, also pasted as a
+  whole Sparrow export file; Coldcard-style setup files (`Policy: 2 of 3`, `Format: P2WSH`); or the
+  cosigner keys (Ypub, Zpub, xpub) with the threshold, like `2 of 3 Zpub… Zpub… Zpub…`. Every cosigner
+  key is derived at the same index and combined into the M-of-N address. Taproot multisig and
+  miniscript policies are not supported yet.
 - **Script types:** P2WPKH (BIP84), P2TR (BIP86), P2SH-P2WPKH (BIP49), P2PKH (BIP44), bare P2PK, plus
   optional uncompressed P2PKH / P2PK for very old wallets. Every type is derived from the same keys,
   so coins sent to any format are found.

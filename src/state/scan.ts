@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import { Deriver } from '../lib/derive';
+import { Deriver, MultisigDeriver, type AddressDeriver } from '../lib/derive';
 import { NETWORKS, networkForGenesis, type NetworkId } from '../lib/networks';
-import { parseXpub, type ParsedXpub } from '../lib/xpub';
+import { parseWallet, scanPlan, type ParsedWallet } from '../lib/xpub';
 import type { Backend } from '../lib/backends/types';
 import { EsploraBackend } from '../lib/backends/esplora';
 import { ElectrumBackend } from '../lib/backends/electrum';
@@ -25,7 +25,7 @@ export type Phase = 'idle' | 'connecting' | 'scanning' | 'done' | 'stopped' | 'e
 export interface ScanState {
   phase: Phase;
   error: string | null;
-  xpub: ParsedXpub | null;
+  xpub: ParsedWallet | null;
   network: NetworkId;
   backendLabel: string;
   backendKind: Settings['backend'];
@@ -71,7 +71,7 @@ export const useScan = create<ScanState>()(() => initial);
 
 let abort: AbortController | null = null;
 let backend: Backend | null = null;
-let deriver: Deriver | null = null;
+let deriver: AddressDeriver | null = null;
 
 function makeBackend(s: Settings, network: NetworkId): Backend {
   if (s.backend === 'electrum') return new ElectrumBackend(s.electrum[network], s.concurrency);
@@ -202,9 +202,9 @@ async function run(branchIds: string[]) {
   }
 }
 
-export function validateXpub(input: string): { xpub: ParsedXpub | null; error: string | null } {
+export function validateXpub(input: string): { xpub: ParsedWallet | null; error: string | null } {
   try {
-    return { xpub: parseXpub(input), error: null };
+    return { xpub: parseWallet(input), error: null };
   } catch (e) {
     return { xpub: null, error: e instanceof Error ? e.message : String(e) };
   }
@@ -212,23 +212,26 @@ export function validateXpub(input: string): { xpub: ParsedXpub | null; error: s
 
 export function startScan(input: string) {
   const settings = useSettings.getState();
-  const xpub = parseXpub(input);
+  const xpub = parseWallet(input);
   const net = NETWORKS[settings.network];
   if ((xpub.family === 'test') !== net.isTest) {
+    const what = xpub.kind === 'multi' ? 'wallet' : 'key';
     throw new Error(
       xpub.family === 'test'
-        ? `This is a test-network key (${xpub.prefix}). Switch the network to a testnet in settings.`
-        : `This is a mainnet key (${xpub.prefix}). Switch the network to Mainnet in settings.`,
+        ? `This is a test-network ${what} (${xpub.prefix}). Switch the network to a testnet in settings.`
+        : `This is a mainnet ${what} (${xpub.prefix}). Switch the network to Mainnet in settings.`,
     );
   }
   abort?.abort();
-  deriver = new Deriver(xpub.hdkey, net.btc);
 
-  // Put the script type the key's prefix points at first so its results show up first.
-  const types = [...settings.scriptTypes].sort((a, b) => Number(b === xpub.hint) - Number(a === xpub.hint));
+  deriver =
+    xpub.kind === 'multi'
+      ? new MultisigDeriver({ threshold: xpub.threshold, sorted: xpub.sorted, cosigners: xpub.cosigners.map((c) => c.hdkey) }, net.btc)
+      : new Deriver(xpub.hdkey, net.btc);
+  const plan = scanPlan(xpub, settings);
   const branches: Record<string, BranchState> = {};
   const order: string[] = [];
-  for (const spec of specsFor(types, settings.paths)) {
+  for (const spec of specsFor(plan.types, plan.paths)) {
     const b = newBranch(spec);
     if (!branches[b.id]) order.push(b.id);
     branches[b.id] = b;
