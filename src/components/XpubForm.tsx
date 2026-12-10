@@ -9,6 +9,7 @@ import { useSettings } from '../state/settings';
 import { NetworkSelect } from './SettingsDialog';
 import { Icon } from './ui';
 import { PrivacyDialog } from './PrivacyDialog';
+import { TrezorDialog } from './TrezorDialog';
 
 /** BIP84 account keys of the public "abandon … about" test mnemonic — heavily reused by people testing wallets. */
 const EXAMPLES = {
@@ -19,6 +20,7 @@ const EXAMPLES = {
 export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => void; landing: boolean }) {
   const [input, setInput] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [trezorOpen, setTrezorOpen] = useState(false);
   /** Set when a recovery phrase or private key was pasted or typed; the text itself is never kept. */
   const [blocked, setBlocked] = useState<SecretKind | null>(null);
   const network = useSettings((s) => s.network);
@@ -188,6 +190,14 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
                 >
                   Try an example key
                 </button>
+                <button
+                  type="button"
+                  className="link-quiet"
+                  onClick={() => setTrezorOpen(true)}
+                  title="Read your accounts’ public keys from a Trezor hardware wallet, through Trezor Suite"
+                >
+                  Import from Trezor
+                </button>
               </span>
             )}
           </div>
@@ -212,6 +222,8 @@ export function XpubForm({ onOpenSettings, landing }: { onOpenSettings: () => vo
           onOpenSettings();
         }}
       />
+
+      <TrezorDialog open={trezorOpen} onOpenChange={setTrezorOpen} onKey={changeInput} />
     </>
   );
 }
